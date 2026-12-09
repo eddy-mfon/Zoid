@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "wouter";
 import {
   ArrowDownRight,
+  ArrowUp,
   Bookmark,
   ChevronLeft,
   ChevronRight,
@@ -113,6 +114,13 @@ export default function Archives() {
   const [viewMode, setViewMode] = useState<ViewMode>("grid");
   const [savedOnly, setSavedOnly] = useState(false);
   const [spotlightIndex, setSpotlightIndex] = useState(0);
+  const [showBackToTop, setShowBackToTop] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setShowBackToTop(window.scrollY > 450);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   const [submitOpen, setSubmitOpen] = useState(false);
   const [readingStory, setReadingStory] = useState<ArchiveStory | null>(null);
@@ -426,6 +434,7 @@ export default function Archives() {
             <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", marginTop: 4 }}>
               <button
                 type="button"
+                className="archive-hero-btn-primary"
                 onClick={() => setSubmitOpen(true)}
                 style={{
                   background: "#ffffff",
@@ -448,6 +457,7 @@ export default function Archives() {
               {currentSpotlight && (
                 <button
                   type="button"
+                  className="archive-hero-btn-secondary"
                   onClick={() => openReader(currentSpotlight)}
                   style={{
                     background: "rgba(0,0,0,0.22)",
@@ -510,6 +520,7 @@ export default function Archives() {
 
               {/* Front Featured White Story Card */}
               <div
+                className="archive-spotlight-card"
                 onClick={() => openReader(currentSpotlight)}
                 style={{
                   position: "relative",
@@ -679,6 +690,7 @@ export default function Archives() {
               <button
                 key={cat.id}
                 type="button"
+                className="archive-pill"
                 onClick={() => setActiveCategory(cat.id)}
                 title={cat.description}
                 style={{
@@ -929,7 +941,6 @@ export default function Archives() {
             {filteredStories.map((item, idx) => {
               const isLiked = likedIds.includes(item.id);
               const isSaved = bookmarkedIds.includes(item.id);
-              const isRead = readIds.includes(item.id);
               const imageHeight = idx % 3 === 1 ? 210 : idx % 3 === 2 ? 160 : 185;
               const hasImage = Boolean(item.image);
               return (
@@ -1012,6 +1023,7 @@ export default function Archives() {
                   {/* Title & Story Excerpt */}
                   <div onClick={() => openReader(item)} style={{ cursor: "pointer" }}>
                     <h3
+                      className="archive-card-title"
                       style={{
                         fontFamily: "Anton, Impact, sans-serif",
                         fontWeight: 400,
@@ -1080,6 +1092,7 @@ export default function Archives() {
                   {/* Embedded Rounded Media Preview (only when story has an image) */}
                   {item.image && (
                     <div
+                      className="archive-card-media"
                       onClick={() => openReader(item)}
                       style={{
                         height: imageHeight,
@@ -1124,63 +1137,28 @@ export default function Archives() {
                           <UserCheck size={10} /> YOUR POST
                         </div>
                       )}
-                      {isRead && (
-                        <span
-                          style={{
-                            position: "absolute",
-                            bottom: 8,
-                            left: 8,
-                            background: "rgba(255, 255, 255, 0.94)",
-                            color: "#111111",
-                            padding: "2px 8px",
-                            borderRadius: 999,
-                            fontSize: 8,
-                            fontWeight: 700,
-                            letterSpacing: "0.1em",
-                          }}
-                        >
-                          READ
-                        </span>
-                      )}
                     </div>
                   )}
 
-                  {/* Status Pill Row for Text-Only User/Read Stories */}
-                  {!item.image && (item.isUserSubmitted || isRead) && (
+                  {/* Status Pill Row for Text-Only User Stories */}
+                  {!item.image && item.isUserSubmitted && (
                     <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                      {item.isUserSubmitted && (
-                        <span
-                          style={{
-                            background: "#b30d0d",
-                            color: "#ffffff",
-                            padding: "2px 8px",
-                            borderRadius: 999,
-                            fontSize: 8,
-                            letterSpacing: "0.12em",
-                            fontWeight: 700,
-                            display: "inline-flex",
-                            alignItems: "center",
-                            gap: 4,
-                          }}
-                        >
-                          <UserCheck size={10} /> YOUR POST
-                        </span>
-                      )}
-                      {isRead && (
-                        <span
-                          style={{
-                            background: "#f2efea",
-                            color: "#444",
-                            padding: "2px 8px",
-                            borderRadius: 999,
-                            fontSize: 8,
-                            fontWeight: 700,
-                            letterSpacing: "0.1em",
-                          }}
-                        >
-                          READ
-                        </span>
-                      )}
+                      <span
+                        style={{
+                          background: "#b30d0d",
+                          color: "#ffffff",
+                          padding: "2px 8px",
+                          borderRadius: 999,
+                          fontSize: 8,
+                          letterSpacing: "0.12em",
+                          fontWeight: 700,
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: 4,
+                        }}
+                      >
+                        <UserCheck size={10} /> YOUR POST
+                      </span>
                     </div>
                   )}
 
@@ -1197,6 +1175,7 @@ export default function Archives() {
                     <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
                       <button
                         type="button"
+                        className="archive-engage-btn"
                         onClick={() => toggleLike(item.id)}
                         style={{
                           display: "flex",
@@ -1215,6 +1194,7 @@ export default function Archives() {
 
                       <button
                         type="button"
+                        className="archive-engage-btn"
                         onClick={() => openReader(item)}
                         style={{
                           display: "flex",
@@ -1233,6 +1213,7 @@ export default function Archives() {
 
                     <button
                       type="button"
+                      className="archive-read-btn"
                       onClick={() => openReader(item)}
                       style={{
                         color: "#b30d0d",
@@ -1870,6 +1851,18 @@ export default function Archives() {
             </form>
           </aside>
         </div>
+      )}
+
+      {/* Floating Back-to-Top Pill for Easy Navigation */}
+      {showBackToTop && (
+        <button
+          type="button"
+          className="archive-back-top"
+          onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+          aria-label="Back to top"
+        >
+          <ArrowUp size={13} /> Top
+        </button>
       )}
 
       {/* Footer */}
