@@ -84,6 +84,15 @@ function loadArchiveStories(): ArchiveStory[] {
   return [...migratedUserStories, ...INITIAL_STORIES];
 }
 
+function getInitials(name: string): string {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? "")
+    .join("");
+}
+
 export default function Archives() {
   const [stories, setStories] = useState<ArchiveStory[]>(loadArchiveStories);
   const [likedIds, setLikedIds] = useState<string[]>(() =>
@@ -336,376 +345,177 @@ export default function Archives() {
 
   return (
     <main className="zoid-shell collection-page" style={{ background: "#0b0b0b", color: "#f4f0ea" }}>
-      <Navbar mobileMenu={mobileMenu} setMobileMenu={setMobileMenu} />
+      <Navbar
+        mobileMenu={mobileMenu}
+        setMobileMenu={setMobileMenu}
+        onOpenSubmit={() => setSubmitOpen(true)}
+      />
 
-      {/* Intro Header */}
-      <div className="collection-intro">
-        <div>
-          <Link className="back-link" href="/" style={{ pointerEvents: "none", opacity: 0.7 }}>
-            ZOID ARCHIVES · DOSSIER INDEX
-          </Link>
-          <p className="eyebrow">COMMUNITY & FOOTBALL MEMORY</p>
-          <h1>
-            ZOID
-            <br />
-            <span>ARCHIVES</span>
-          </h1>
-        </div>
-        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-          <p className="collection-note">
-            <strong>Stories from the pitch and the street.</strong> Every jersey
-            carries a memory. Explore the interactive dossier, save favorites, or
-            submit your own.
-          </p>
-          <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
-            <button
-              className="pink-button"
-              onClick={() => setSubmitOpen(true)}
-              style={{ width: "fit-content" }}
-            >
-              Tell Your Story <Plus size={16} />
-            </button>
-            <div
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                background: "#141414",
-                border: "1px solid #333",
-                padding: "8px 12px",
-                gap: 8,
-              }}
-            >
-              <Search size={14} style={{ color: "#888" }} />
-              <input
-                type="text"
-                placeholder="Search title, kit, city, year..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                style={{
-                  background: "transparent",
-                  border: "none",
-                  outline: "none",
-                  color: "#fff",
-                  fontSize: 12,
-                  minWidth: 185,
-                }}
-              />
-              {searchQuery && (
-                <button
-                  onClick={() => setSearchQuery("")}
-                  style={{ background: "transparent", border: "none", color: "#888", padding: 0 }}
-                  aria-label="Clear search"
-                >
-                  <X size={14} />
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Interactive Featured Story Spotlight */}
-      {currentSpotlight && !hasActiveFilters && (
-        <section
-          aria-label="Featured Story Spotlight"
-          style={{
-            padding: "36px clamp(24px, 6vw, 96px) 12px",
-            background: "#0c0c0c",
-          }}
-        >
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))",
-              background: "#141414",
-              border: "1px solid #262422",
-              overflow: "hidden",
-            }}
-          >
-            {/* Spotlight Image */}
-            <div
-              onClick={() => openReader(currentSpotlight)}
-              style={{
-                position: "relative",
-                minHeight: 340,
-                maxHeight: 420,
-                cursor: "pointer",
-                overflow: "hidden",
-                background: "#090909",
-              }}
-            >
-              <img
-                src={currentSpotlight.image}
-                alt={currentSpotlight.title}
-                style={{
-                  width: "100%",
-                  height: "100%",
-                  objectFit: "cover",
-                  display: "block",
-                  transition: "transform 0.5s ease",
-                }}
-              />
-              <div
-                style={{
-                  position: "absolute",
-                  inset: 0,
-                  background:
-                    "linear-gradient(180deg, rgba(0,0,0,0.2) 0%, rgba(0,0,0,0.75) 100%)",
-                }}
-              />
-              <div
-                style={{
-                  position: "absolute",
-                  top: 16,
-                  left: 16,
-                  background: "var(--pink)",
-                  color: "#fff",
-                  padding: "5px 10px",
-                  fontSize: 9,
-                  letterSpacing: "0.18em",
-                  fontWeight: 700,
-                }}
-              >
-                FEATURED DOSSIER · {currentSpotlight.year}
-              </div>
-              {currentSpotlight.kit && (
-                <div
-                  style={{
-                    position: "absolute",
-                    bottom: 16,
-                    left: 16,
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 6,
-                    background: "rgba(10,10,10,0.85)",
-                    border: "1px solid rgba(255,255,255,0.16)",
-                    padding: "6px 10px",
-                    fontSize: 10,
-                    letterSpacing: "0.1em",
-                    textTransform: "uppercase",
-                  }}
-                >
-                  <Shirt size={12} style={{ color: "var(--pink)" }} />
-                  {currentSpotlight.kit}
-                </div>
-              )}
-            </div>
-
-            {/* Spotlight Copy & Controls */}
-            <div
-              style={{
-                padding: "32px clamp(24px, 4vw, 44px)",
-                display: "flex",
-                flexDirection: "column",
-                justifyContent: "space-between",
-                gap: 20,
-              }}
-            >
-              <div>
-                <div
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    gap: 12,
-                    marginBottom: 14,
-                  }}
-                >
-                  <span
-                    style={{
-                      fontSize: 9,
-                      letterSpacing: "0.18em",
-                      color: "var(--pink)",
-                      fontWeight: 700,
-                      textTransform: "uppercase",
-                    }}
-                  >
-                    {currentSpotlight.category} · {currentSpotlight.location}
-                  </span>
-                  <span
-                    style={{
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: 5,
-                      fontSize: 10,
-                      color: "#8f8b85",
-                    }}
-                  >
-                    <Clock size={12} /> {currentSpotlight.readTime}
-                  </span>
-                </div>
-
-                <h2
-                  onClick={() => openReader(currentSpotlight)}
-                  style={{
-                    fontFamily: "Anton, Impact, sans-serif",
-                    fontWeight: 400,
-                    fontSize: "clamp(34px, 4vw, 52px)",
-                    lineHeight: 0.94,
-                    textTransform: "uppercase",
-                    margin: "0 0 16px",
-                    cursor: "pointer",
-                  }}
-                >
-                  {currentSpotlight.title}
-                </h2>
-
-                <p
-                  style={{
-                    color: "#c5c0b8",
-                    fontSize: 14,
-                    lineHeight: 1.65,
-                    margin: "0 0 16px",
-                    borderLeft: "2px solid var(--pink)",
-                    paddingLeft: 14,
-                  }}
-                >
-                  {currentSpotlight.pullQuote || currentSpotlight.content.slice(0, 160) + "…"}
-                </p>
-
-                <p style={{ fontSize: 11, color: "#88837c", margin: 0 }}>
-                  By <strong style={{ color: "#e8e4dc" }}>{currentSpotlight.author}</strong> ·{" "}
-                  {currentSpotlight.likes} likes · {currentSpotlight.comments.length} responses
-                </p>
-              </div>
-
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  flexWrap: "wrap",
-                  gap: 14,
-                  paddingTop: 18,
-                  borderTop: "1px solid #262422",
-                }}
-              >
-                <button
-                  className="pink-button"
-                  onClick={() => openReader(currentSpotlight)}
-                >
-                  Read Full Dossier <ChevronRight size={15} />
-                </button>
-
-                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                  <span style={{ fontSize: 10, letterSpacing: "0.14em", color: "#777" }}>
-                    {String((spotlightIndex % featuredStories.length) + 1).padStart(2, "0")} /{" "}
-                    {String(featuredStories.length).padStart(2, "0")}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setSpotlightIndex((i) =>
-                        i === 0 ? featuredStories.length - 1 : i - 1
-                      )
-                    }
-                    style={{
-                      width: 34,
-                      height: 34,
-                      border: "1px solid rgba(255,255,255,0.22)",
-                      display: "grid",
-                      placeItems: "center",
-                    }}
-                    aria-label="Previous featured story"
-                  >
-                    <ChevronLeft size={15} />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setSpotlightIndex((i) => (i + 1) % featuredStories.length)
-                    }
-                    style={{
-                      width: 34,
-                      height: 34,
-                      border: "1px solid rgba(255,255,255,0.22)",
-                      display: "grid",
-                      placeItems: "center",
-                    }}
-                    aria-label="Next featured story"
-                  >
-                    <ChevronRight size={15} />
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* Archive Divisions Selector */}
+      {/* Substack-Inspired Hero Banner (ZOID Crimson + Stacked Bone Dossier Deck) */}
       <section
-        aria-label="Archive Divisions"
+        aria-label="ZOID Archives Hero"
         style={{
-          padding: "28px clamp(24px, 6vw, 96px) 0",
+          padding: "88px clamp(20px, 5vw, 72px) 22px",
           background: "#0b0b0b",
         }}
       >
-        <div
-          style={{
-            display: "flex",
-            alignItems: "baseline",
-            justifyContent: "space-between",
-            flexWrap: "wrap",
-            gap: 8,
-            marginBottom: 14,
-          }}
-        >
-          <span
-            style={{
-              fontSize: 9,
-              letterSpacing: "0.22em",
-              color: "#8f8a82",
-              fontWeight: 700,
-              textTransform: "uppercase",
-            }}
-          >
-            SELECT ARCHIVE DIVISION
-          </span>
-          <span
-            style={{
-              fontSize: 10,
-              letterSpacing: "0.14em",
-              color: "var(--pink)",
-              fontWeight: 700,
-              textTransform: "uppercase",
-            }}
-          >
-            FIELD · TRACK · COURT
-          </span>
-        </div>
+        <div className="archive-hero-banner">
+          {/* Left Hero Copy */}
+          <div style={{ display: "flex", flexDirection: "column", gap: 18, position: "relative", zIndex: 2 }}>
+            {/* Contributor Avatar Stack */}
+            <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+              <div style={{ display: "flex", alignItems: "center" }}>
+                {stories.slice(0, 5).map((s, idx) => (
+                  <div
+                    key={s.id}
+                    title={s.author}
+                    style={{
+                      width: 30,
+                      height: 30,
+                      borderRadius: "50%",
+                      background: idx % 2 === 0 ? "#111" : "#f2f0eb",
+                      color: idx % 2 === 0 ? "#f2f0eb" : "#111",
+                      border: "2px solid #b30d0d",
+                      display: "grid",
+                      placeItems: "center",
+                      fontSize: 10,
+                      fontWeight: 800,
+                      marginLeft: idx === 0 ? 0 : -8,
+                    }}
+                  >
+                    {getInitials(s.author)}
+                  </div>
+                ))}
+              </div>
+              <span style={{ fontSize: 12, color: "rgba(255,255,255,0.88)", fontWeight: 500 }}>
+                Where ZOID storytellers publish across field, track &amp; court
+              </span>
+            </div>
 
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-            gap: 12,
-          }}
-        >
-          {ARCHIVE_CATEGORY_META.map((cat) => {
-            const isActive = activeCategory === cat.id;
-            const Icon = DIVISION_ICONS[cat.id];
-            const count = categoryCounts[cat.id] ?? 0;
-            return (
+            <h1
+              style={{
+                fontFamily: "Anton, Impact, sans-serif",
+                fontWeight: 400,
+                fontSize: "clamp(40px, 5.2vw, 66px)",
+                lineHeight: 0.94,
+                letterSpacing: "-0.015em",
+                textTransform: "uppercase",
+                margin: 0,
+                color: "#fff",
+              }}
+            >
+              Stories from the pitch,{" "}
+              <span style={{ color: "#f2f0eb", opacity: 0.9 }}>track &amp; court</span>
+            </h1>
+
+            <p
+              style={{
+                margin: 0,
+                fontSize: 14,
+                lineHeight: 1.6,
+                color: "rgba(255,255,255,0.86)",
+                maxWidth: 480,
+              }}
+            >
+              Every kit, sprint, and rally carries a memory. Read community dossiers
+              or publish your own story to the ZOID Archives.
+            </p>
+
+            <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", marginTop: 4 }}>
               <button
-                key={cat.id}
                 type="button"
-                onClick={() => setActiveCategory(cat.id)}
+                onClick={() => setSubmitOpen(true)}
+                style={{
+                  background: "#f2f0eb",
+                  color: "#111",
+                  border: "none",
+                  borderRadius: 10,
+                  padding: "12px 20px",
+                  fontSize: 12,
+                  fontWeight: 700,
+                  letterSpacing: "0.04em",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 8,
+                  cursor: "pointer",
+                  boxShadow: "0 8px 20px rgba(0,0,0,0.22)",
+                }}
+              >
+                Tell Your Story <Plus size={15} />
+              </button>
+              {currentSpotlight && (
+                <button
+                  type="button"
+                  onClick={() => openReader(currentSpotlight)}
+                  style={{
+                    background: "rgba(0,0,0,0.24)",
+                    color: "#fff",
+                    border: "1px solid rgba(255,255,255,0.28)",
+                    borderRadius: 10,
+                    padding: "11px 16px",
+                    fontSize: 11,
+                    fontWeight: 600,
+                    letterSpacing: "0.06em",
+                    textTransform: "uppercase",
+                    cursor: "pointer",
+                  }}
+                >
+                  Read Featured Dossier
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Right Hero Stacked Preview Card Deck */}
+          {currentSpotlight && (
+            <div
+              style={{
+                position: "relative",
+                display: "flex",
+                justifyContent: "center",
+                alignItems: "center",
+                minHeight: 280,
+              }}
+            >
+              {/* Back-left deck card */}
+              <div
+                aria-hidden="true"
+                style={{
+                  position: "absolute",
+                  width: "min(270px, 82%)",
+                  height: 240,
+                  background: "rgba(18, 16, 15, 0.72)",
+                  border: "1px solid rgba(255,255,255,0.12)",
+                  borderRadius: 14,
+                  transform: "translate(-34px, 10px) rotate(-4deg)",
+                }}
+              />
+              {/* Back-right deck card */}
+              <div
+                aria-hidden="true"
+                style={{
+                  position: "absolute",
+                  width: "min(270px, 82%)",
+                  height: 240,
+                  background: "rgba(28, 12, 12, 0.78)",
+                  border: "1px solid rgba(255,255,255,0.14)",
+                  borderRadius: 14,
+                  transform: "translate(34px, 12px) rotate(4deg)",
+                }}
+              />
+
+              {/* Front Featured Bone Dossier Card */}
+              <div
+                onClick={() => openReader(currentSpotlight)}
                 style={{
                   position: "relative",
-                  textAlign: "left",
-                  padding: "18px 20px",
-                  background: isActive
-                    ? "linear-gradient(135deg, rgba(179, 13, 13, 0.22) 0%, #161414 70%)"
-                    : "#121212",
-                  border: isActive ? "1px solid var(--pink)" : "1px solid #242220",
-                  borderTop: isActive ? "3px solid var(--pink)" : "3px solid #242220",
-                  color: "#f4f0ea",
-                  display: "flex",
-                  flexDirection: "column",
-                  justifyContent: "space-between",
-                  gap: 12,
-                  transition: "all 0.22s ease",
+                  zIndex: 2,
+                  width: "min(300px, 100%)",
+                  background: "#f4f0ea",
+                  color: "#111",
+                  borderRadius: 14,
+                  padding: 16,
+                  boxShadow: "0 22px 48px rgba(0, 0, 0, 0.42)",
                   cursor: "pointer",
                 }}
               >
@@ -714,113 +524,229 @@ export default function Archives() {
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "space-between",
-                    width: "100%",
+                    gap: 8,
+                    marginBottom: 10,
                   }}
                 >
-                  <span
-                    style={{
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: 6,
-                      fontSize: 9,
-                      letterSpacing: "0.18em",
-                      color: isActive ? "var(--pink)" : "#7c7770",
-                      fontWeight: 700,
-                    }}
-                  >
-                    <Icon size={12} />
-                    {cat.code}
-                  </span>
-                  <span
-                    style={{
-                      fontSize: 10,
-                      fontWeight: 700,
-                      letterSpacing: "0.12em",
-                      padding: "3px 8px",
-                      background: isActive ? "var(--pink)" : "#1b1a18",
-                      color: isActive ? "#fff" : "#9c968e",
-                      border: isActive ? "1px solid var(--pink)" : "1px solid #2d2b28",
-                    }}
-                  >
-                    {String(count).padStart(2, "0")}
-                  </span>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                    <span
+                      style={{
+                        width: 24,
+                        height: 24,
+                        borderRadius: 6,
+                        background: "#111",
+                        color: "#f4f0ea",
+                        display: "grid",
+                        placeItems: "center",
+                        fontSize: 9,
+                        fontWeight: 800,
+                      }}
+                    >
+                      {getInitials(currentSpotlight.author)}
+                    </span>
+                    <div>
+                      <div style={{ fontSize: 11, fontWeight: 700, lineHeight: 1.1 }}>
+                        {currentSpotlight.category}
+                      </div>
+                      <div style={{ fontSize: 10, color: "#666" }}>
+                        {currentSpotlight.author} · {currentSpotlight.year}
+                      </div>
+                    </div>
+                  </div>
+                  <div style={{ display: "flex", gap: 4 }} onClick={(e) => e.stopPropagation()}>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setSpotlightIndex((i) =>
+                          i === 0 ? featuredStories.length - 1 : i - 1
+                        )
+                      }
+                      style={{
+                        width: 24,
+                        height: 24,
+                        borderRadius: 6,
+                        border: "1px solid #d5cfc6",
+                        display: "grid",
+                        placeItems: "center",
+                        color: "#333",
+                      }}
+                      aria-label="Previous featured story"
+                    >
+                      <ChevronLeft size={13} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setSpotlightIndex((i) => (i + 1) % featuredStories.length)
+                      }
+                      style={{
+                        width: 24,
+                        height: 24,
+                        borderRadius: 6,
+                        border: "1px solid #d5cfc6",
+                        display: "grid",
+                        placeItems: "center",
+                        color: "#333",
+                      }}
+                      aria-label="Next featured story"
+                    >
+                      <ChevronRight size={13} />
+                    </button>
+                  </div>
                 </div>
 
-                <div>
-                  <div
-                    style={{
-                      fontFamily: "Anton, Impact, sans-serif",
-                      fontSize: 24,
-                      lineHeight: 1.02,
-                      letterSpacing: "0.02em",
-                      textTransform: "uppercase",
-                      color: isActive ? "#fff" : "#e2ddd5",
-                      marginBottom: 6,
-                    }}
-                  >
-                    {cat.label}
-                  </div>
-                  <p
-                    style={{
-                      margin: 0,
-                      fontSize: 11,
-                      lineHeight: 1.45,
-                      color: isActive ? "#d6d0c8" : "#86817a",
-                    }}
-                  >
-                    {cat.description}
-                  </p>
+                <div
+                  style={{
+                    height: 122,
+                    borderRadius: 8,
+                    overflow: "hidden",
+                    marginBottom: 10,
+                    background: "#111",
+                  }}
+                >
+                  <img
+                    src={currentSpotlight.image}
+                    alt={currentSpotlight.title}
+                    style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+                  />
                 </div>
+
+                <h2
+                  style={{
+                    fontFamily: "Anton, Impact, sans-serif",
+                    fontWeight: 400,
+                    fontSize: 20,
+                    lineHeight: 1.05,
+                    textTransform: "uppercase",
+                    margin: "0 0 6px",
+                    color: "#111",
+                  }}
+                >
+                  {currentSpotlight.title}
+                </h2>
+                <p
+                  style={{
+                    margin: "0 0 12px",
+                    fontSize: 11,
+                    lineHeight: 1.45,
+                    color: "#4a4742",
+                    display: "-webkit-box",
+                    WebkitLineClamp: 2,
+                    WebkitBoxOrient: "vertical",
+                    overflow: "hidden",
+                  }}
+                >
+                  {currentSpotlight.pullQuote || currentSpotlight.content}
+                </p>
+
+                <span
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 5,
+                    background: "var(--pink)",
+                    color: "#fff",
+                    padding: "6px 12px",
+                    borderRadius: 999,
+                    fontSize: 10,
+                    fontWeight: 700,
+                    letterSpacing: "0.06em",
+                  }}
+                >
+                  Read Dossier <ChevronRight size={12} />
+                </span>
+              </div>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* Sticky Substack-Style Category Pill Bar + Controls */}
+      <div className="archive-pill-bar">
+        {/* Horizontal Category Pills */}
+        <div style={{ display: "flex", gap: 8, overflowX: "auto", paddingBottom: 2, alignItems: "center" }}>
+          {ARCHIVE_CATEGORY_META.map((cat) => {
+            const isActive = activeCategory === cat.id;
+            const count = categoryCounts[cat.id] ?? 0;
+            const displayLabel = cat.id === "ALL" ? "All" : cat.label;
+            return (
+              <button
+                key={cat.id}
+                type="button"
+                onClick={() => setActiveCategory(cat.id)}
+                title={cat.description}
+                style={{
+                  background: isActive ? "#f2f0eb" : "#161616",
+                  color: isActive ? "#111" : "#c7c2ba",
+                  border: isActive ? "1px solid #f2f0eb" : "1px solid #2b2926",
+                  padding: "8px 15px",
+                  borderRadius: 999,
+                  fontSize: 11,
+                  fontWeight: 700,
+                  letterSpacing: "0.04em",
+                  whiteSpace: "nowrap",
+                  transition: "all 0.18s ease",
+                  cursor: "pointer",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 6,
+                }}
+              >
+                <span>{displayLabel}</span>
+                <span
+                  style={{
+                    fontSize: 10,
+                    opacity: isActive ? 0.72 : 0.55,
+                    fontWeight: 600,
+                  }}
+                >
+                  {count}
+                </span>
               </button>
             );
           })}
         </div>
-      </section>
 
-      {/* Interactive Filter, Sort & View Toolbar */}
-      <div
-        style={{
-          padding: "14px clamp(24px, 6vw, 96px)",
-          display: "flex",
-          flexWrap: "wrap",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: 14,
-          background: "#0e0e0e",
-          borderBottom: "1px solid #1f1f1f",
-          borderTop: "1px solid #1a1a1a",
-          marginTop: 20,
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-          <span
+        {/* Right Controls: Search, Saved Toggle, Sort, View Mode */}
+        <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+          <div
             style={{
-              fontSize: 10,
-              letterSpacing: "0.16em",
-              textTransform: "uppercase",
-              color: "#858079",
-              fontWeight: 700,
+              display: "inline-flex",
+              alignItems: "center",
+              background: "#151515",
+              border: "1px solid #2b2926",
+              borderRadius: 999,
+              padding: "6px 12px",
+              gap: 6,
             }}
           >
-            ACTIVE DIVISION:
-          </span>
-          <span
-            style={{
-              fontSize: 10,
-              letterSpacing: "0.14em",
-              textTransform: "uppercase",
-              color: "#fff",
-              background: "var(--pink)",
-              padding: "4px 10px",
-              fontWeight: 700,
-            }}
-          >
-            {activeCategory === "ALL" ? "ALL ARCHIVES" : activeCategory}
-          </span>
-        </div>
+            <Search size={13} style={{ color: "#888" }} />
+            <input
+              type="text"
+              placeholder="Search stories..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              style={{
+                background: "transparent",
+                border: "none",
+                outline: "none",
+                color: "#fff",
+                fontSize: 11,
+                width: 135,
+              }}
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery("")}
+                style={{ background: "transparent", border: "none", color: "#888", padding: 0 }}
+                aria-label="Clear search"
+              >
+                <X size={13} />
+              </button>
+            )}
+          </div>
 
-        {/* Right Controls: Saved Toggle, Sort, View Mode */}
-        <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
           <button
             type="button"
             onClick={() => setSavedOnly((v) => !v)}
@@ -828,17 +754,19 @@ export default function Archives() {
               display: "inline-flex",
               alignItems: "center",
               gap: 6,
-              padding: "8px 12px",
+              padding: "7px 12px",
+              borderRadius: 999,
               border: `1px solid ${savedOnly ? "var(--pink)" : "#2d2d2d"}`,
-              background: savedOnly ? "rgba(179, 13, 13, 0.14)" : "#151515",
+              background: savedOnly ? "rgba(179, 13, 13, 0.16)" : "#151515",
               color: savedOnly ? "#fff" : "#bbb",
               fontSize: 10,
-              letterSpacing: "0.1em",
+              letterSpacing: "0.08em",
               textTransform: "uppercase",
               fontWeight: 700,
+              cursor: "pointer",
             }}
           >
-            <Bookmark size={13} fill={savedOnly ? "var(--pink)" : "none"} />
+            <Bookmark size={12} fill={savedOnly ? "var(--pink)" : "none"} />
             Saved ({bookmarkedIds.length})
           </button>
 
@@ -849,24 +777,27 @@ export default function Archives() {
             style={{
               background: "#151515",
               border: "1px solid #2d2d2d",
+              borderRadius: 999,
               color: "#e6e2da",
-              padding: "8px 12px",
+              padding: "7px 12px",
               fontSize: 10,
-              letterSpacing: "0.1em",
+              letterSpacing: "0.08em",
               textTransform: "uppercase",
               fontWeight: 600,
             }}
           >
-            <option value="newest">Sort: Latest Year</option>
-            <option value="liked">Sort: Most Liked</option>
-            <option value="discussed">Sort: Most Discussed</option>
-            <option value="chronological">Sort: Chronological (Oldest)</option>
+            <option value="newest">Latest Year</option>
+            <option value="liked">Most Liked</option>
+            <option value="discussed">Most Discussed</option>
+            <option value="chronological">Oldest First</option>
           </select>
 
           <div
             style={{
               display: "inline-flex",
               border: "1px solid #2d2d2d",
+              borderRadius: 999,
+              overflow: "hidden",
               background: "#151515",
             }}
             aria-label="View mode"
@@ -875,22 +806,22 @@ export default function Archives() {
               type="button"
               onClick={() => setViewMode("grid")}
               style={{
-                padding: "8px 10px",
+                padding: "7px 10px",
                 background: viewMode === "grid" ? "var(--pink)" : "transparent",
                 color: viewMode === "grid" ? "#fff" : "#888",
                 display: "grid",
                 placeItems: "center",
               }}
-              title="Editorial Grid View"
-              aria-label="Grid view"
+              title="Masonry Feed View"
+              aria-label="Masonry feed view"
             >
-              <LayoutGrid size={14} />
+              <LayoutGrid size={13} />
             </button>
             <button
               type="button"
               onClick={() => setViewMode("timeline")}
               style={{
-                padding: "8px 10px",
+                padding: "7px 10px",
                 background: viewMode === "timeline" ? "var(--pink)" : "transparent",
                 color: viewMode === "timeline" ? "#fff" : "#888",
                 display: "grid",
@@ -899,7 +830,7 @@ export default function Archives() {
               title="Timeline Dossier View"
               aria-label="Timeline view"
             >
-              <List size={14} />
+              <List size={13} />
             </button>
           </div>
         </div>
@@ -908,8 +839,8 @@ export default function Archives() {
       {/* Results Count Bar */}
       <div
         style={{
-          padding: "16px clamp(24px, 6vw, 96px) 0",
-          background: "#0e0e0e",
+          padding: "16px clamp(20px, 5vw, 72px) 0",
+          background: "#0b0b0b",
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
@@ -943,8 +874,8 @@ export default function Archives() {
         )}
       </div>
 
-      {/* Stories Grid or Timeline View */}
-      <section style={{ padding: "28px clamp(24px, 6vw, 96px) 120px", background: "#0e0e0e" }}>
+      {/* Stories Masonry Feed or Timeline View */}
+      <section style={{ padding: "22px clamp(20px, 5vw, 72px) 110px", background: "#0b0b0b" }}>
         {filteredStories.length === 0 ? (
           <div
             style={{
@@ -982,39 +913,146 @@ export default function Archives() {
             </div>
           </div>
         ) : viewMode === "grid" ? (
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))",
-              gap: 28,
-            }}
-          >
-            {filteredStories.map((item) => {
+          <div className="archive-masonry">
+            {filteredStories.map((item, idx) => {
               const isLiked = likedIds.includes(item.id);
               const isSaved = bookmarkedIds.includes(item.id);
               const isRead = readIds.includes(item.id);
+              // Vary card media height subtly for an organic Substack-like masonry cadence
+              const imageHeight = idx % 3 === 1 ? 220 : idx % 3 === 2 ? 155 : 185;
               return (
-                <article
-                  key={item.id}
-                  style={{
-                    background: "#141414",
-                    border: "1px solid #242220",
-                    overflow: "hidden",
-                    display: "flex",
-                    flexDirection: "column",
-                    transition: "transform 0.25s ease, border-color 0.25s ease",
-                  }}
-                  className="archive-card-item"
-                >
-                  {/* Card Image Stage */}
+                <article key={item.id} className="archive-masonry-card">
+                  {/* Author Header Row (Substack Note/Post Card Style) */}
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      gap: 8,
+                    }}
+                  >
+                    <div style={{ display: "flex", alignItems: "center", gap: 9, minWidth: 0 }}>
+                      <div
+                        style={{
+                          width: 30,
+                          height: 30,
+                          borderRadius: "50%",
+                          background: "rgba(179, 13, 13, 0.16)",
+                          border: "1px solid rgba(179, 13, 13, 0.55)",
+                          color: "#f4f0ea",
+                          display: "grid",
+                          placeItems: "center",
+                          fontSize: 10,
+                          fontWeight: 800,
+                          flexShrink: 0,
+                        }}
+                      >
+                        {getInitials(item.author)}
+                      </div>
+                      <div style={{ minWidth: 0 }}>
+                        <div
+                          style={{
+                            fontSize: 12,
+                            fontWeight: 700,
+                            color: "#f4f0ea",
+                            whiteSpace: "nowrap",
+                            overflow: "hidden",
+                            textOverflow: "ellipsis",
+                          }}
+                        >
+                          {item.author}
+                        </div>
+                        <div
+                          style={{
+                            fontSize: 10,
+                            color: "#7f7a73",
+                            whiteSpace: "nowrap",
+                            overflow: "hidden",
+                            textOverflow: "ellipsis",
+                          }}
+                        >
+                          {item.location} · {item.year}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div style={{ display: "flex", alignItems: "center", gap: 6, flexShrink: 0 }}>
+                      <span
+                        style={{
+                          fontSize: 8,
+                          letterSpacing: "0.1em",
+                          textTransform: "uppercase",
+                          fontWeight: 700,
+                          color: "var(--pink)",
+                          background: "rgba(179, 13, 13, 0.12)",
+                          border: "1px solid rgba(179, 13, 13, 0.3)",
+                          padding: "3px 7px",
+                          borderRadius: 999,
+                        }}
+                      >
+                        {item.category}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => toggleBookmark(item.id)}
+                        style={{
+                          color: isSaved ? "var(--pink)" : "#777",
+                          display: "grid",
+                          placeItems: "center",
+                          padding: 2,
+                        }}
+                        title={isSaved ? "Remove bookmark" : "Save story"}
+                        aria-label={isSaved ? "Remove bookmark" : "Save story"}
+                      >
+                        <Bookmark size={14} fill={isSaved ? "currentColor" : "none"} />
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Title & Excerpt (Text-first like Substack feed) */}
+                  <div onClick={() => openReader(item)} style={{ cursor: "pointer" }}>
+                    <h3
+                      style={{
+                        fontFamily: "Anton, Impact, sans-serif",
+                        fontWeight: 400,
+                        fontSize: 21,
+                        color: "#fff",
+                        lineHeight: 1.08,
+                        margin: "0 0 8px",
+                        textTransform: "uppercase",
+                        letterSpacing: "0.015em",
+                      }}
+                    >
+                      {item.title}
+                    </h3>
+
+                    <p
+                      style={{
+                        color: "#b7b1a8",
+                        fontSize: 13,
+                        lineHeight: 1.55,
+                        margin: 0,
+                        display: "-webkit-box",
+                        WebkitLineClamp: idx % 2 === 0 ? 4 : 3,
+                        WebkitBoxOrient: "vertical",
+                        overflow: "hidden",
+                      }}
+                    >
+                      {item.pullQuote ? `“${item.pullQuote}”` : item.content}
+                    </p>
+                  </div>
+
+                  {/* Embedded Rounded Media Preview */}
                   <div
                     onClick={() => openReader(item)}
                     style={{
-                      height: 245,
+                      height: imageHeight,
+                      borderRadius: 10,
+                      overflow: "hidden",
                       position: "relative",
                       cursor: "pointer",
-                      overflow: "hidden",
                       background: "#090909",
+                      border: "1px solid #262422",
                     }}
                   >
                     <img
@@ -1025,278 +1063,174 @@ export default function Archives() {
                         height: "100%",
                         objectFit: "cover",
                         display: "block",
-                        transition: "transform 0.4s ease",
                       }}
                     />
-
-                    {/* Top-left Division Tag */}
-                    <div
-                      style={{
-                        position: "absolute",
-                        top: 12,
-                        left: 12,
-                        background: "rgba(10, 10, 10, 0.86)",
-                        border: "1px solid rgba(255,255,255,0.18)",
-                        borderLeft: "3px solid var(--pink)",
-                        color: "#f4f0ea",
-                        padding: "5px 9px",
-                        fontSize: 9,
-                        letterSpacing: "0.14em",
-                        fontWeight: 700,
-                        textTransform: "uppercase",
-                      }}
-                    >
-                      {item.category}
-                    </div>
-
-                    {/* Top-right Bookmark & User-submitted tag */}
-                    <div
-                      style={{
-                        position: "absolute",
-                        top: 12,
-                        right: 12,
-                        display: "flex",
-                        alignItems: "center",
-                        gap: 6,
-                      }}
-                    >
-                      {item.isUserSubmitted && (
-                        <div
-                          style={{
-                            background: "var(--pink)",
-                            color: "#fff",
-                            padding: "4px 8px",
-                            fontSize: 8,
-                            letterSpacing: "0.14em",
-                            fontWeight: 700,
-                            display: "flex",
-                            alignItems: "center",
-                            gap: 4,
-                          }}
-                        >
-                          <UserCheck size={11} /> YOUR POST
-                        </div>
-                      )}
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          toggleBookmark(item.id);
-                        }}
-                        style={{
-                          width: 30,
-                          height: 30,
-                          background: "rgba(10, 10, 10, 0.82)",
-                          border: "1px solid rgba(255,255,255,0.18)",
-                          color: isSaved ? "var(--pink)" : "#ddd",
-                          display: "grid",
-                          placeItems: "center",
-                        }}
-                        title={isSaved ? "Remove bookmark" : "Save story"}
-                        aria-label={isSaved ? "Remove bookmark" : "Save story"}
-                      >
-                        <Bookmark size={13} fill={isSaved ? "currentColor" : "none"} />
-                      </button>
-                    </div>
-
-                    {/* Bottom-left Read badge */}
-                    {isRead && (
+                    {item.isUserSubmitted && (
                       <div
                         style={{
                           position: "absolute",
-                          bottom: 10,
-                          left: 12,
-                          display: "flex",
-                          alignItems: "center",
-                          gap: 8,
-                        }}
-                      >
-                        <span
-                          style={{
-                            background: "rgba(242,240,235,0.92)",
-                            color: "#111",
-                            padding: "3px 7px",
-                            fontSize: 8,
-                            fontWeight: 700,
-                            letterSpacing: "0.12em",
-                          }}
-                        >
-                          READ
-                        </span>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Card Content Body */}
-                  <div style={{ padding: "22px 24px", display: "flex", flexDirection: "column", flex: 1 }}>
-                    <p
-                      style={{
-                        fontSize: 10,
-                        letterSpacing: "0.14em",
-                        color: "#888",
-                        textTransform: "uppercase",
-                        margin: "0 0 8px",
-                      }}
-                    >
-                      {item.location} ·{" "}
-                      <strong style={{ color: "#bbb" }}>
-                        BY {item.author.toUpperCase()}
-                      </strong>
-                    </p>
-
-                    <h3
-                      onClick={() => openReader(item)}
-                      style={{
-                        fontFamily: "Anton",
-                        fontSize: 24,
-                        color: "#fff",
-                        lineHeight: 1.08,
-                        margin: "0 0 12px",
-                        cursor: "pointer",
-                        textTransform: "uppercase",
-                        letterSpacing: "0.02em",
-                      }}
-                    >
-                      {item.title}
-                    </h3>
-
-                    <p
-                      style={{
-                        color: "#9a958e",
-                        fontSize: 13,
-                        lineHeight: 1.6,
-                        margin: "0 0 20px",
-                        display: "-webkit-box",
-                        WebkitLineClamp: 3,
-                        WebkitBoxOrient: "vertical",
-                        overflow: "hidden",
-                      }}
-                    >
-                      {item.pullQuote ? `“${item.pullQuote}”` : item.content}
-                    </p>
-
-                    {/* Bottom Action Rail */}
-                    <div
-                      style={{
-                        marginTop: "auto",
-                        paddingTop: 16,
-                        borderTop: "1px solid #242220",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "space-between",
-                      }}
-                    >
-                      <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-                        <button
-                          onClick={() => toggleLike(item.id)}
-                          style={{
-                            display: "flex",
-                            alignItems: "center",
-                            gap: 5,
-                            color: isLiked ? "var(--pink)" : "#888",
-                            fontSize: 12,
-                            fontWeight: 600,
-                            padding: 0,
-                          }}
-                          title={isLiked ? "Unlike" : "Like"}
-                        >
-                          <Heart size={16} fill={isLiked ? "currentColor" : "none"} />
-                          <span>{item.likes}</span>
-                        </button>
-
-                        <button
-                          onClick={() => openReader(item)}
-                          style={{
-                            display: "flex",
-                            alignItems: "center",
-                            gap: 5,
-                            color: "#888",
-                            fontSize: 12,
-                            padding: 0,
-                          }}
-                          title="Responses"
-                        >
-                          <MessageCircle size={15} />
-                          <span>{item.comments.length}</span>
-                        </button>
-                      </div>
-
-                      <button
-                        onClick={() => openReader(item)}
-                        style={{
-                          color: "var(--pink)",
-                          fontSize: 10,
-                          letterSpacing: "0.14em",
+                          top: 8,
+                          right: 8,
+                          background: "var(--pink)",
+                          color: "#fff",
+                          padding: "3px 7px",
+                          borderRadius: 999,
+                          fontSize: 8,
+                          letterSpacing: "0.12em",
                           fontWeight: 700,
-                          textTransform: "uppercase",
                           display: "inline-flex",
                           alignItems: "center",
                           gap: 4,
                         }}
                       >
-                        Read <ChevronRight size={13} />
+                        <UserCheck size={10} /> YOUR POST
+                      </div>
+                    )}
+                    {isRead && (
+                      <span
+                        style={{
+                          position: "absolute",
+                          bottom: 8,
+                          left: 8,
+                          background: "rgba(242,240,235,0.92)",
+                          color: "#111",
+                          padding: "2px 7px",
+                          borderRadius: 999,
+                          fontSize: 8,
+                          fontWeight: 700,
+                          letterSpacing: "0.1em",
+                        }}
+                      >
+                        READ
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Bottom Engagement Rail */}
+                  <div
+                    style={{
+                      paddingTop: 6,
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                    }}
+                  >
+                    <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+                      <button
+                        type="button"
+                        onClick={() => toggleLike(item.id)}
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 5,
+                          color: isLiked ? "var(--pink)" : "#888",
+                          fontSize: 12,
+                          fontWeight: 600,
+                          padding: 0,
+                        }}
+                        title={isLiked ? "Unlike" : "Like"}
+                      >
+                        <Heart size={15} fill={isLiked ? "currentColor" : "none"} />
+                        <span>{item.likes}</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => openReader(item)}
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 5,
+                          color: "#888",
+                          fontSize: 12,
+                          padding: 0,
+                        }}
+                        title="Responses"
+                      >
+                        <MessageCircle size={14} />
+                        <span>{item.comments.length}</span>
                       </button>
                     </div>
 
-                    {item.isUserSubmitted && (
-                      <div
+                    <button
+                      type="button"
+                      onClick={() => openReader(item)}
+                      style={{
+                        color: "var(--pink)",
+                        fontSize: 10,
+                        letterSpacing: "0.1em",
+                        fontWeight: 700,
+                        textTransform: "uppercase",
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: 3,
+                      }}
+                    >
+                      Read <ChevronRight size={13} />
+                    </button>
+                  </div>
+
+                  {item.isUserSubmitted && (
+                    <div
+                      style={{
+                        paddingTop: 10,
+                        borderTop: "1px dashed #2a2a2a",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                      }}
+                    >
+                      <span
                         style={{
-                          marginTop: 14,
-                          paddingTop: 12,
-                          borderTop: "1px dashed #2a2a2a",
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "space-between",
+                          fontSize: 9,
+                          color: "var(--pink)",
+                          letterSpacing: "0.1em",
+                          textTransform: "uppercase",
+                          fontWeight: 600,
                         }}
                       >
-                        <span
+                        Manage
+                      </span>
+                      <div style={{ display: "flex", gap: 8 }}>
+                        <button
+                          type="button"
+                          onClick={() => setEditingStory({ ...item })}
                           style={{
-                            fontSize: 9,
-                            color: "var(--pink)",
-                            letterSpacing: "0.12em",
-                            textTransform: "uppercase",
+                            background: "#1c1c1c",
+                            border: "1px solid #333",
+                            borderRadius: 6,
+                            color: "#ccc",
+                            padding: "4px 9px",
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: 4,
+                            fontSize: 10,
                             fontWeight: 600,
                           }}
                         >
-                          Post Management
-                        </span>
-                        <div style={{ display: "flex", gap: 8 }}>
-                          <button
-                            onClick={() => setEditingStory({ ...item })}
-                            style={{
-                              background: "#1c1c1c",
-                              border: "1px solid #333",
-                              color: "#ccc",
-                              padding: "4px 10px",
-                              display: "inline-flex",
-                              alignItems: "center",
-                              gap: 4,
-                              fontSize: 10,
-                              fontWeight: 600,
-                            }}
-                          >
-                            <Edit2 size={12} /> Edit
-                          </button>
-                          <button
-                            onClick={() => handleDelete(item.id)}
-                            style={{
-                              background: "rgba(179, 13, 13, 0.1)",
-                              border: "1px solid rgba(179, 13, 13, 0.3)",
-                              color: "var(--pink)",
-                              padding: "4px 10px",
-                              display: "inline-flex",
-                              alignItems: "center",
-                              gap: 4,
-                              fontSize: 10,
-                              fontWeight: 600,
-                            }}
-                          >
-                            <Trash2 size={12} /> Delete
-                          </button>
-                        </div>
+                          <Edit2 size={11} /> Edit
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDelete(item.id)}
+                          style={{
+                            background: "rgba(179, 13, 13, 0.1)",
+                            border: "1px solid rgba(179, 13, 13, 0.3)",
+                            borderRadius: 6,
+                            color: "var(--pink)",
+                            padding: "4px 9px",
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: 4,
+                            fontSize: 10,
+                            fontWeight: 600,
+                          }}
+                        >
+                          <Trash2 size={11} /> Delete
+                        </button>
                       </div>
-                    )}
-                  </div>
+                    </div>
+                  )}
                 </article>
               );
             })}

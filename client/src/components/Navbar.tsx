@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { Link } from "wouter";
+import { Plus } from "lucide-react";
 
 export interface NavbarProps {
   scrolled?: boolean;
@@ -9,6 +10,7 @@ export interface NavbarProps {
   setUtilityOpen?: (type: "search" | "saved" | null) => void;
   setCartOpen?: (open: boolean) => void;
   savedCount?: number;
+  onOpenSubmit?: () => void;
 }
 
 const assets = {
@@ -17,6 +19,7 @@ const assets = {
 
 export default function Navbar({
   scrolled: externalScrolled,
+  onOpenSubmit,
 }: NavbarProps = {}) {
   const [internalScrolled, setInternalScrolled] = useState(false);
 
@@ -31,6 +34,14 @@ export default function Navbar({
 
   const isScrolled = externalScrolled ?? internalScrolled;
 
+  const handleTellStory = () => {
+    if (onOpenSubmit) {
+      onOpenSubmit();
+    } else {
+      window.dispatchEvent(new CustomEvent("zoid:open-submit"));
+    }
+  };
+
   return (
     <header className={isScrolled ? "topbar topbar-scrolled" : "topbar"}>
       {/* Brand */}
@@ -40,7 +51,7 @@ export default function Navbar({
         <i />
       </Link>
 
-      {/* Archives-only navigation */}
+      {/* Center Label */}
       <div className="nav-frame">
         <nav className="nav-links" aria-label="Main navigation">
           <div className="nav-items-wrap">
@@ -51,20 +62,42 @@ export default function Navbar({
         </nav>
       </div>
 
-      {/* Editorial Division Tag */}
-      <div className="top-actions action-rail">
+      {/* Right Action Rail (Substack-inspired clean CTA) */}
+      <div className="top-actions action-rail" style={{ gap: 12 }}>
         <span
           style={{
             fontSize: 9,
-            letterSpacing: "0.18em",
+            letterSpacing: "0.16em",
             textTransform: "uppercase",
-            color: "#b3b0aa",
-            fontWeight: 700,
+            color: "#9a958e",
+            fontWeight: 600,
             whiteSpace: "nowrap",
           }}
         >
           SPORTS · TRACK · COURT
         </span>
+        <button
+          type="button"
+          onClick={handleTellStory}
+          style={{
+            background: "var(--pink)",
+            color: "#fff",
+            border: "none",
+            borderRadius: 8,
+            padding: "8px 14px",
+            fontSize: 10,
+            fontWeight: 700,
+            letterSpacing: "0.1em",
+            textTransform: "uppercase",
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 6,
+            cursor: "pointer",
+            whiteSpace: "nowrap",
+          }}
+        >
+          Tell Your Story <Plus size={13} />
+        </button>
       </div>
     </header>
   );

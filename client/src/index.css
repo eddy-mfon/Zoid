@@ -2182,3 +2182,80 @@ html, body { overflow-x: hidden !important; max-width: 100% !important; }
     font-size: 13px;
   }
 }
+
+
+/* ── ZOID ARCHIVES EDITORIAL FEED (SUBSTACK-INSPIRED ARRANGEMENT) ── */
+.archive-hero-banner {
+  background: linear-gradient(135deg, #b30d0d 0%, #860909 55%, #4a0505 100%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 18px;
+  padding: clamp(28px, 4.5vw, 52px) clamp(24px, 4.5vw, 56px);
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: clamp(24px, 4vw, 48px);
+  align-items: center;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+}
+
+.archive-pill-bar {
+  position: sticky;
+  top: 61px;
+  z-index: 15;
+  background: rgba(11, 11, 11, 0.92);
+  backdrop-filter: blur(12px);
+  border-top: 1px solid #1d1b1a;
+  border-bottom: 1px solid #1f1d1b;
+  padding: 14px clamp(20px, 5vw, 72px);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.archive-masonry {
+  column-count: 4;
+  column-gap: 18px;
+}
+
+.archive-masonry-card {
+  break-inside: avoid;
+  margin-bottom: 18px;
+  background: #141414;
+  border: 1px solid #242220;
+  border-radius: 14px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  transition: transform 0.22s ease, border-color 0.22s ease, background 0.22s ease;
+}
+
+.archive-masonry-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(179, 13, 13, 0.65);
+  background: #171615;
+}
+
+@media (max-width: 1200px) {
+  .archive-masonry {
+    column-count: 3;
+  }
+}
+
+@media (max-width: 900px) {
+  .archive-hero-banner {
+    grid-template-columns: 1fr;
+  }
+  .archive-masonry {
+    column-count: 2;
+  }
+}
+
+@media (max-width: 580px) {
+  .archive-masonry {
+    column-count: 1;
+  }
+}
