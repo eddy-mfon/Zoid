@@ -16,7 +16,7 @@ export interface ArchiveStory {
   pullQuote?: string;
   readTime: string;
   content: string;
-  image: string;
+  image?: string;
   likes: number;
   comments: Comment[];
   featured?: boolean;
@@ -269,6 +269,97 @@ export const INITIAL_STORIES: ArchiveStory[] = [
         createdAt: "2026-12-02",
       },
     ],
+    isUserSubmitted: false,
+  },
+  {
+    id: "9",
+    title: "Why I Stopped Ironing Matchday Shirts",
+    author: "Dapo R.",
+    location: "Ikeja, Lagos",
+    year: "2022",
+    category: "ZOID SPORTS",
+    pullQuote: "Every crease in an old match shirt is a timeline of where you wore it and who you celebrated with.",
+    readTime: "2 min read",
+    content:
+      "For years I treated my vintage kits like museum glass — steamed, bagged, barely touched. Then one rainy Saturday in Ikeja I pulled a 2002 shirt straight off the hanger for a 7-a-side tournament.\n\nBy full-time it was mud-flecked and soaked, and I realized jerseys were never meant to sit in plastic sleeves. They were built to breathe, stretch, and collect stories.",
+    likes: 63,
+    comments: [
+      {
+        id: "c8",
+        author: "Seyi M.",
+        text: "Wear your kits! Best mindset.",
+        createdAt: "2026-12-04",
+      },
+    ],
+    isUserSubmitted: false,
+  },
+  {
+    id: "10",
+    title: "The Last 100m Is Pure Silence",
+    author: "Temi A.",
+    location: "Yaba, Lagos",
+    year: "2025",
+    category: "ZOID TRACK",
+    pullQuote: "You hear the crowd on the backstretch, then the final straightaway turns into just your heartbeat and the lane lines.",
+    readTime: "2 min read",
+    content:
+      "People think sprinting is all noise and explosive starts. Ask anyone who has run a 400m anchor leg: the final hundred meters is the quietest place on earth.\n\nYour shoulders drop, your form fights to hold together, and all you see is the red track surface rushing beneath your spikes. Track teaches patience disguised as speed.",
+    likes: 38,
+    comments: [],
+    isUserSubmitted: false,
+  },
+  {
+    id: "11",
+    title: "Badminton at Dawn, Pickleball at Dusk",
+    author: "Chisom U.",
+    location: "Victoria Island, Lagos",
+    year: "2026",
+    category: "ZOID COURT",
+    pullQuote: "Two rackets in the trunk of my car — because you never know which court has an open net.",
+    readTime: "2 min read",
+    content:
+      "Saturday starts at 7 AM inside an indoor badminton hall where the shuttlecock snaps like a whip. By 6 PM we're outdoors under LED floodlights playing fast-handed pickleball doubles.\n\nDifferent paces, same obsession with angles, reflexes, and clean footwork.",
+    likes: 47,
+    comments: [
+      {
+        id: "c9",
+        author: "Zainab M.",
+        text: "The two-racket trunk lifestyle is so real.",
+        createdAt: "2026-12-05",
+      },
+    ],
+    isUserSubmitted: false,
+  },
+  {
+    id: "12",
+    title: "Third Mainland Bridge 10K Club",
+    author: "Bola F.",
+    location: "Lagos Island",
+    year: "2024",
+    category: "ZOID TRACK",
+    kit: "ZOID Featherweight Runner Tee",
+    pullQuote: "Sun rising over the lagoon while forty runners hold the exact same pace.",
+    readTime: "3 min read",
+    content:
+      "Nothing compares to catching first light over the lagoon at kilometer six. Our Saturday morning run club started with four friends and a stopwatch; now thirty people show up in matching breathable tops before the city traffic even stirs.\n\nAfter the cooldown stretch, everyone grabs fruit and trades split times like trading cards.",
+    image: "/manus-storage/zoid-story_425b40db.jpg",
+    likes: 54,
+    comments: [],
+    isUserSubmitted: false,
+  },
+  {
+    id: "13",
+    title: "Deuce Point Under the Rain",
+    author: "Kola T.",
+    location: "Ikoyi Club, Lagos",
+    year: "2023",
+    category: "ZOID COURT",
+    pullQuote: "Nobody leaves a third-set tiebreak just because a drizzle starts.",
+    readTime: "2 min read",
+    content:
+      "We were tied 6-6 in the deciding set when the clouds opened up. The baseline turned slick, the felt on the tennis balls got heavy, and every rally became a test of nerve.\n\nWe finished the tiebreak soaked to the bone, laughing at the net. That's court culture.",
+    likes: 31,
+    comments: [],
     isUserSubmitted: false,
   },
 ];

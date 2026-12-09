@@ -43,60 +43,30 @@ export default function Navbar({
   };
 
   return (
-    <header className={isScrolled ? "topbar topbar-scrolled" : "topbar"}>
-      {/* Brand */}
-      <Link className="brand" href="/" aria-label="ZOID Archives home">
+    <header
+      className={isScrolled ? "topbar archive-topbar archive-topbar-scrolled" : "topbar archive-topbar"}
+    >
+      {/* Left: Brand Logo */}
+      <Link className="brand" href="/" aria-label="ZOID Archives home" style={{ color: "#111" }}>
         <img src={assets.mark} alt="ZOID" />
-        <span>ZOID</span>
+        <span style={{ color: "#111" }}>ZOID</span>
         <i />
       </Link>
 
-      {/* Center Label */}
-      <div className="nav-frame">
-        <nav className="nav-links" aria-label="Main navigation">
-          <div className="nav-items-wrap">
-            <Link href="/" className="active">
-              <span>Archives</span>
-            </Link>
-          </div>
-        </nav>
+      {/* Center: ZOID ARCHIVES (no underline hover) */}
+      <div className="archive-nav-center">
+        <span>ZOID ARCHIVES</span>
       </div>
 
-      {/* Right Action Rail (Substack-inspired clean CTA) */}
-      <div className="top-actions action-rail" style={{ gap: 12 }}>
-        <span
-          style={{
-            fontSize: 9,
-            letterSpacing: "0.16em",
-            textTransform: "uppercase",
-            color: "#9a958e",
-            fontWeight: 600,
-            whiteSpace: "nowrap",
-          }}
-        >
-          SPORTS · TRACK · COURT
-        </span>
+      {/* Right: Tell Your Story CTA */}
+      <div className="top-actions action-rail">
         <button
           type="button"
           onClick={handleTellStory}
-          style={{
-            background: "var(--pink)",
-            color: "#fff",
-            border: "none",
-            borderRadius: 8,
-            padding: "8px 14px",
-            fontSize: 10,
-            fontWeight: 700,
-            letterSpacing: "0.1em",
-            textTransform: "uppercase",
-            display: "inline-flex",
-            alignItems: "center",
-            gap: 6,
-            cursor: "pointer",
-            whiteSpace: "nowrap",
-          }}
+          className="archive-nav-cta"
         >
-          Tell Your Story <Plus size={13} />
+          <span>Tell Your Story</span>
+          <Plus size={14} />
         </button>
       </div>
     </header>

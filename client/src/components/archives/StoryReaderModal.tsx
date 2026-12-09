@@ -174,7 +174,7 @@ export default function StoryReaderModal({
                   fontWeight: 700,
                 }}
               >
-                DOSSIER {String(currentIndex + 1).padStart(2, "0")} /{" "}
+                STORY {String(currentIndex + 1).padStart(2, "0")} /{" "}
                 {String(stories.length).padStart(2, "0")}
               </span>
               <span style={{ color: "#aaa", fontSize: 10 }}>·</span>
@@ -281,63 +281,95 @@ export default function StoryReaderModal({
           </h3>
         </div>
 
-        {/* Hero Image */}
-        <div style={{ position: "relative", marginTop: 20, overflow: "hidden", background: "#111" }}>
-          <img
-            src={story.image}
-            alt={story.title}
-            style={{
-              width: "100%",
-              height: 340,
-              objectFit: "cover",
-              display: "block",
-            }}
-          />
-          {story.kit && (
-            <div
+        {/* Hero Image (when present) */}
+        {story.image ? (
+          <div style={{ position: "relative", marginTop: 20, overflow: "hidden", background: "#111", borderRadius: 10 }}>
+            <img
+              src={story.image}
+              alt={story.title}
               style={{
-                position: "absolute",
-                bottom: 12,
-                left: 12,
-                right: 12,
-                display: "flex",
+                width: "100%",
+                height: 340,
+                objectFit: "cover",
+                display: "block",
+              }}
+            />
+            {story.kit && (
+              <div
+                style={{
+                  position: "absolute",
+                  bottom: 12,
+                  left: 12,
+                  right: 12,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: 10,
+                  background: "rgba(11,11,11,0.84)",
+                  backdropFilter: "blur(8px)",
+                  color: "#f2f0eb",
+                  padding: "8px 12px",
+                  border: "1px solid rgba(255,255,255,0.16)",
+                  borderRadius: 8,
+                }}
+              >
+                <span
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 6,
+                    fontSize: 10,
+                    letterSpacing: "0.12em",
+                    textTransform: "uppercase",
+                  }}
+                >
+                  <Shirt size={13} style={{ color: "var(--pink)" }} />
+                  Featured Kit: <strong>{story.kit}</strong>
+                </span>
+                <span
+                  style={{
+                    fontSize: 9,
+                    letterSpacing: "0.15em",
+                    textTransform: "uppercase",
+                    color: "var(--pink)",
+                    fontWeight: 700,
+                  }}
+                >
+                  ZOID ARCHIVE
+                </span>
+              </div>
+            )}
+          </div>
+        ) : story.kit ? (
+          <div
+            style={{
+              marginTop: 18,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: 10,
+              background: "#e7e3dc",
+              color: "#111",
+              padding: "10px 14px",
+              borderRadius: 8,
+              border: "1px solid #d2ccc2",
+            }}
+          >
+            <span
+              style={{
+                display: "inline-flex",
                 alignItems: "center",
-                justifyContent: "space-between",
-                gap: 10,
-                background: "rgba(11,11,11,0.84)",
-                backdropFilter: "blur(8px)",
-                color: "#f2f0eb",
-                padding: "8px 12px",
-                border: "1px solid rgba(255,255,255,0.16)",
+                gap: 6,
+                fontSize: 10,
+                letterSpacing: "0.12em",
+                textTransform: "uppercase",
               }}
             >
-              <span
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: 6,
-                  fontSize: 10,
-                  letterSpacing: "0.12em",
-                  textTransform: "uppercase",
-                }}
-              >
-                <Shirt size={13} style={{ color: "var(--pink)" }} />
-                Featured Kit: <strong>{story.kit}</strong>
-              </span>
-              <span
-                style={{
-                  fontSize: 9,
-                  letterSpacing: "0.15em",
-                  textTransform: "uppercase",
-                  color: "var(--pink)",
-                  fontWeight: 700,
-                }}
-              >
-                ZOID ARCHIVE
-              </span>
-            </div>
-          )}
-        </div>
+              <Shirt size={13} style={{ color: "var(--pink)" }} />
+              Featured Kit: <strong>{story.kit}</strong>
+            </span>
+          </div>
+        ) : null}
 
         {/* Pull Quote */}
         {story.pullQuote && (
