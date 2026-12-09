@@ -324,8 +324,7 @@ export default function StoryReaderModal({
                 <Shirt size={13} style={{ color: "var(--pink)" }} />
                 Featured Kit: <strong>{story.kit}</strong>
               </span>
-              <Link
-                href="/collection"
+              <span
                 style={{
                   fontSize: 9,
                   letterSpacing: "0.15em",
@@ -334,8 +333,8 @@ export default function StoryReaderModal({
                   fontWeight: 700,
                 }}
               >
-                Explore Kits →
-              </Link>
+                ZOID ARCHIVE
+              </span>
             </div>
           )}
         </div>

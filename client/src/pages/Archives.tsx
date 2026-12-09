@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "wouter";
 import {
   ArrowDownRight,
-  ArrowLeft,
   Bookmark,
   ChevronLeft,
   ChevronRight,
@@ -342,8 +341,8 @@ export default function Archives() {
       {/* Intro Header */}
       <div className="collection-intro">
         <div>
-          <Link className="back-link" href="/">
-            <ArrowLeft size={15} /> Back to Home
+          <Link className="back-link" href="/" style={{ pointerEvents: "none", opacity: 0.7 }}>
+            ZOID ARCHIVES · DOSSIER INDEX
           </Link>
           <p className="eyebrow">COMMUNITY & FOOTBALL MEMORY</p>
           <h1>
@@ -1847,9 +1846,13 @@ export default function Archives() {
             <span>ZOID</span>
           </Link>
           <p>Archive-led sportswear from Lagos</p>
-          <Link className="footer-cta" href="/collection">
-            Shop now <ArrowDownRight size={16} />
-          </Link>
+          <button
+            type="button"
+            className="footer-cta"
+            onClick={() => setSubmitOpen(true)}
+          >
+            Tell Your Story <ArrowDownRight size={16} />
+          </button>
         </div>
         <div className="footer-bottom">
           <span>© ZOID / 2026</span>
