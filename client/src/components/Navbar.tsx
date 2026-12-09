@@ -47,9 +47,9 @@ export default function Navbar({
       className={isScrolled ? "topbar archive-topbar archive-topbar-scrolled" : "topbar archive-topbar"}
     >
       {/* Left: Brand Logo */}
-      <Link className="brand" href="/" aria-label="ZOID Archives home" style={{ color: "#111" }}>
+      <Link className="brand" href="/" aria-label="ZOID Archives home" style={{ color: "#ffffff" }}>
         <img src={assets.mark} alt="ZOID" />
-        <span style={{ color: "#111" }}>ZOID</span>
+        <span style={{ color: "#ffffff" }}>ZOID</span>
         <i />
       </Link>
 

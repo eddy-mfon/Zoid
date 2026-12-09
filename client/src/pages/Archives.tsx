@@ -353,15 +353,15 @@ export default function Archives() {
         onOpenSubmit={() => setSubmitOpen(true)}
       />
 
-      {/* Substack-Inspired Hero Banner (ZOID Red + White Story Card Deck) */}
-      <section
-        aria-label="ZOID Archives Hero"
-        style={{
-          padding: "88px clamp(16px, 5vw, 72px) 22px",
-          background: "#ffffff",
-        }}
-      >
-        <div className="archive-hero-banner">
+      {/* Substack-Inspired Hero Banner on Opacified ZOID Wine Backdrop + Watermark Logo */}
+      <section aria-label="ZOID Archives Hero" className="archive-hero-wrap">
+        <img
+          src={MARK}
+          alt=""
+          aria-hidden="true"
+          className="archive-hero-watermark"
+        />
+        <div className="archive-hero-banner" style={{ position: "relative", zIndex: 1 }}>
           {/* Left Hero Copy */}
           <div style={{ display: "flex", flexDirection: "column", gap: 18, position: "relative", zIndex: 2 }}>
             {/* Contributor Avatar Stack */}
@@ -553,7 +553,7 @@ export default function Archives() {
                         {currentSpotlight.category}
                       </div>
                       <div style={{ fontSize: 10, color: "#666" }}>
-                        {currentSpotlight.author} · {currentSpotlight.year}
+                        {currentSpotlight.author}
                       </div>
                     </div>
                   </div>
@@ -963,7 +963,7 @@ export default function Archives() {
                       <div style={{ minWidth: 0 }}>
                         <div
                           style={{
-                            fontSize: 12.5,
+                            fontSize: 13,
                             fontWeight: 700,
                             color: "#111111",
                             whiteSpace: "nowrap",
@@ -972,17 +972,6 @@ export default function Archives() {
                           }}
                         >
                           {item.author}
-                        </div>
-                        <div
-                          style={{
-                            fontSize: 10.5,
-                            color: "#736e67",
-                            whiteSpace: "nowrap",
-                            overflow: "hidden",
-                            textOverflow: "ellipsis",
-                          }}
-                        >
-                          {item.location} · {item.year}
                         </div>
                       </div>
                     </div>
@@ -1105,6 +1094,8 @@ export default function Archives() {
                       <img
                         src={item.image}
                         alt={item.title}
+                        loading="lazy"
+                        decoding="async"
                         style={{
                           width: "100%",
                           height: "100%",
