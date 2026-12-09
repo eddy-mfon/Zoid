@@ -41,12 +41,46 @@ export const COVER_PRESETS: CoverPreset[] = [
 
 export const ARCHIVE_CATEGORIES = [
   "ALL",
-  "MATCH DAY",
-  "COLLECTOR STORY",
-  "COMMUNITY",
-  "HERITAGE",
-  "STREET CULTURE",
+  "ZOID SPORTS",
+  "ZOID TRACK",
+  "ZOID COURT",
 ] as const;
+
+export type ArchiveCategory = (typeof ARCHIVE_CATEGORIES)[number];
+
+export interface ArchiveCategoryMeta {
+  id: ArchiveCategory;
+  code: string;
+  label: string;
+  description: string;
+}
+
+export const ARCHIVE_CATEGORY_META: ArchiveCategoryMeta[] = [
+  {
+    id: "ALL",
+    code: "00 // INDEX",
+    label: "ALL ARCHIVES",
+    description: "Every dossier across field, track & court",
+  },
+  {
+    id: "ZOID SPORTS",
+    code: "01 // FIELD",
+    label: "ZOID SPORTS",
+    description: "Pitch & field games — football, turf & matchday",
+  },
+  {
+    id: "ZOID TRACK",
+    code: "02 // TRACK",
+    label: "ZOID TRACK",
+    description: "Track & athletics — sprints, relays & road runs",
+  },
+  {
+    id: "ZOID COURT",
+    code: "03 // COURT",
+    label: "ZOID COURT",
+    description: "Tennis, badminton, pickleball & court play",
+  },
+];
 
 export const INITIAL_STORIES: ArchiveStory[] = [
   {
@@ -55,7 +89,7 @@ export const INITIAL_STORIES: ArchiveStory[] = [
     author: "Tunde O.",
     location: "Surulere, Lagos",
     year: "1998",
-    category: "MATCH DAY",
+    category: "ZOID SPORTS",
     kit: "Brazil 1998 Home Vintage",
     pullQuote: "The yellow of Brazil on that CRT screen — pure electricity in a crowded living room.",
     readTime: "3 min read",
@@ -80,7 +114,7 @@ export const INITIAL_STORIES: ArchiveStory[] = [
     author: "Chidi K.",
     location: "Milan / Abuja",
     year: "2010",
-    category: "COLLECTOR STORY",
+    category: "ZOID SPORTS",
     kit: "AC Milan Rossoneri Home",
     pullQuote: "The weight of the fabric, the stitched crest — modern kits rarely carry this kind of soul.",
     readTime: "4 min read",
@@ -98,7 +132,7 @@ export const INITIAL_STORIES: ArchiveStory[] = [
     author: "Amina B.",
     location: "Lekki, Lagos",
     year: "2024",
-    category: "STREET CULTURE",
+    category: "ZOID SPORTS",
     kit: "Spain National Away",
     pullQuote: "In Lagos, a vintage jersey is everyday luxury — a badge of identity and cultural connection.",
     readTime: "3 min read",
@@ -129,7 +163,7 @@ export const INITIAL_STORIES: ArchiveStory[] = [
     author: "Seyi M.",
     location: "Yaba, Lagos",
     year: "2015",
-    category: "HERITAGE",
+    category: "ZOID SPORTS",
     kit: "FC Barcelona Blaugrana",
     pullQuote: "We didn't have tickets to Barcelona, just a viewing center and ninety minutes of pure belief.",
     readTime: "4 min read",
@@ -153,7 +187,7 @@ export const INITIAL_STORIES: ArchiveStory[] = [
     author: "Ibrahim S.",
     location: "Wuse II, Abuja",
     year: "2023",
-    category: "COMMUNITY",
+    category: "ZOID SPORTS",
     kit: "Inter Milan 25/26 Home",
     pullQuote: "No refs, no VAR — just bragging rights for the week and a clean kit under the floodlights.",
     readTime: "2 min read",
@@ -170,7 +204,7 @@ export const INITIAL_STORIES: ArchiveStory[] = [
     author: "Ngozi E.",
     location: "Port Harcourt, Nigeria",
     year: "2019",
-    category: "COLLECTOR STORY",
+    category: "ZOID SPORTS",
     kit: "Liverpool Home",
     pullQuote: "Buying my first authentic kit with my own money felt like signing a contract with my younger self.",
     readTime: "3 min read",
@@ -184,6 +218,55 @@ export const INITIAL_STORIES: ArchiveStory[] = [
         author: "Chukwuemeka N.",
         text: "First paycheck authentic kit is a rite of passage!",
         createdAt: "2026-11-12",
+      },
+    ],
+    isUserSubmitted: false,
+  },
+  {
+    id: "7",
+    title: "Dawn Splits on the Surulere Oval",
+    author: "Kelechi D.",
+    location: "National Stadium, Lagos",
+    year: "2025",
+    category: "ZOID TRACK",
+    kit: "ZOID Track Singlet & Tempo Shell",
+    pullQuote: "Before Lagos wakes up, the red tartan holds every tenth of a second we're chasing.",
+    readTime: "3 min read",
+    featured: true,
+    content:
+      "5:45 AM at the Surulere track. The floodlights are fading into pale morning mist, and the only sound is spikes biting into worn tartan rubber.\n\nOur 4x400m crew meets three mornings a week before traffic locks down the city. Track culture doesn't get the same noise as Saturday football, yet the discipline is unmatched — split times, breathing cadences, and lightweight fabric that disappears at full stride.\n\nWhen you cross the line on the final rep, lungs burning and legs heavy, you understand why track gear is built around pure motion.",
+    image: "/manus-storage/zoid-jersey-detail_0ef688bb.jpg",
+    likes: 34,
+    comments: [
+      {
+        id: "c6",
+        author: "Tobi A.",
+        text: "Those 6 AM 400m repeats in Surulere build real character.",
+        createdAt: "2026-11-28",
+      },
+    ],
+    isUserSubmitted: false,
+  },
+  {
+    id: "8",
+    title: "Floodlights on the Ikoyi Courts",
+    author: "Zainab M.",
+    location: "Ikoyi, Lagos",
+    year: "2026",
+    category: "ZOID COURT",
+    kit: "Japan 26 Heritage Court Top",
+    pullQuote: "Whether it's tennis, badminton, or pickleball — the court rewards footwork, poise, and clean lines.",
+    readTime: "3 min read",
+    content:
+      "Friday evenings in Ikoyi belong to the courts. One side is running crisp baseline rallies in tennis; two lanes over, a fast-paced pickleball doubles match is drawing a crowd, while badminton shuttles slice through the warm night air.\n\nCourt sports carry their own visual grammar — sharp collars, breathable mesh, and movement that pivots in a heartbeat. Off the court, those exact silhouettes translate effortlessly into Lagos nightlife.\n\nEvery match ends with cold water, racket bags slung over shoulders, and the next rematch already booked.",
+    image: "/jerseys/National/Japan 26 WCC.jpg",
+    likes: 41,
+    comments: [
+      {
+        id: "c7",
+        author: "Femi O.",
+        text: "Pickleball and tennis nights in Ikoyi have taken over!",
+        createdAt: "2026-12-02",
       },
     ],
     isUserSubmitted: false,

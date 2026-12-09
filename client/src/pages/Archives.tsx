@@ -9,6 +9,7 @@ import {
   Clock,
   Edit2,
   Heart,
+  Layers,
   LayoutGrid,
   List,
   MessageCircle,
@@ -17,7 +18,10 @@ import {
   Search,
   Send,
   Shirt,
+  Target,
+  Timer,
   Trash2,
+  Trophy,
   UserCheck,
   X,
 } from "lucide-react";
@@ -26,9 +30,11 @@ import Navbar from "@/components/Navbar";
 import StoryReaderModal from "@/components/archives/StoryReaderModal";
 import {
   ARCHIVE_CATEGORIES,
+  ARCHIVE_CATEGORY_META,
   COVER_PRESETS,
   INITIAL_STORIES,
   estimateReadTime,
+  type ArchiveCategory,
   type ArchiveStory,
   type Comment,
 } from "@/lib/archiveStories";
@@ -36,10 +42,18 @@ import {
 const MARK = "/zoid-logo.svg";
 
 const STORAGE_KEYS = {
-  stories: "zoid_archive_stories_v1",
+  stories: "zoid_archive_stories_v2",
+  legacyStories: "zoid_archive_stories_v1",
   likes: "zoid_archive_likes_v1",
   bookmarks: "zoid_archive_bookmarks_v1",
   read: "zoid_archive_read_v1",
+};
+
+const DIVISION_ICONS: Record<ArchiveCategory, typeof Layers> = {
+  ALL: Layers,
+  "ZOID SPORTS": Trophy,
+  "ZOID TRACK": Timer,
+  "ZOID COURT": Target,
 };
 
 type SortMode = "newest" | "liked" | "discussed" | "chronological";
@@ -54,10 +68,25 @@ function readStored<T>(key: string, fallback: T): T {
   }
 }
 
+function loadArchiveStories(): ArchiveStory[] {
+  const existing = readStored<ArchiveStory[] | null>(STORAGE_KEYS.stories, null);
+  if (existing && Array.isArray(existing) && existing.length > 0) {
+    return existing;
+  }
+  // Preserve any user-submitted stories from v1 while migrating to new divisions
+  const legacy = readStored<ArchiveStory[]>(STORAGE_KEYS.legacyStories, []);
+  const validCategories = new Set<string>(["ZOID SPORTS", "ZOID TRACK", "ZOID COURT"]);
+  const migratedUserStories = legacy
+    .filter((s) => s.isUserSubmitted)
+    .map((s) => ({
+      ...s,
+      category: validCategories.has(s.category) ? s.category : "ZOID SPORTS",
+    }));
+  return [...migratedUserStories, ...INITIAL_STORIES];
+}
+
 export default function Archives() {
-  const [stories, setStories] = useState<ArchiveStory[]>(() =>
-    readStored(STORAGE_KEYS.stories, INITIAL_STORIES)
-  );
+  const [stories, setStories] = useState<ArchiveStory[]>(loadArchiveStories);
   const [likedIds, setLikedIds] = useState<string[]>(() =>
     readStored(STORAGE_KEYS.likes, [])
   );
@@ -85,7 +114,7 @@ export default function Archives() {
   const [author, setAuthor] = useState("");
   const [location, setLocation] = useState("");
   const [year, setYear] = useState("2026");
-  const [category, setCategory] = useState("COMMUNITY");
+  const [category, setCategory] = useState<string>("ZOID SPORTS");
   const [kit, setKit] = useState("");
   const [pullQuote, setPullQuote] = useState("");
   const [coverImage, setCoverImage] = useState(COVER_PRESETS[2].url);
@@ -605,10 +634,154 @@ export default function Archives() {
         </section>
       )}
 
+      {/* Archive Divisions Selector */}
+      <section
+        aria-label="Archive Divisions"
+        style={{
+          padding: "28px clamp(24px, 6vw, 96px) 0",
+          background: "#0b0b0b",
+        }}
+      >
+        <div
+          style={{
+            display: "flex",
+            alignItems: "baseline",
+            justifyContent: "space-between",
+            flexWrap: "wrap",
+            gap: 8,
+            marginBottom: 14,
+          }}
+        >
+          <span
+            style={{
+              fontSize: 9,
+              letterSpacing: "0.22em",
+              color: "#8f8a82",
+              fontWeight: 700,
+              textTransform: "uppercase",
+            }}
+          >
+            SELECT ARCHIVE DIVISION
+          </span>
+          <span
+            style={{
+              fontSize: 10,
+              letterSpacing: "0.14em",
+              color: "var(--pink)",
+              fontWeight: 700,
+              textTransform: "uppercase",
+            }}
+          >
+            FIELD · TRACK · COURT
+          </span>
+        </div>
+
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+            gap: 12,
+          }}
+        >
+          {ARCHIVE_CATEGORY_META.map((cat) => {
+            const isActive = activeCategory === cat.id;
+            const Icon = DIVISION_ICONS[cat.id];
+            const count = categoryCounts[cat.id] ?? 0;
+            return (
+              <button
+                key={cat.id}
+                type="button"
+                onClick={() => setActiveCategory(cat.id)}
+                style={{
+                  position: "relative",
+                  textAlign: "left",
+                  padding: "18px 20px",
+                  background: isActive
+                    ? "linear-gradient(135deg, rgba(179, 13, 13, 0.22) 0%, #161414 70%)"
+                    : "#121212",
+                  border: isActive ? "1px solid var(--pink)" : "1px solid #242220",
+                  borderTop: isActive ? "3px solid var(--pink)" : "3px solid #242220",
+                  color: "#f4f0ea",
+                  display: "flex",
+                  flexDirection: "column",
+                  justifyContent: "space-between",
+                  gap: 12,
+                  transition: "all 0.22s ease",
+                  cursor: "pointer",
+                }}
+              >
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    width: "100%",
+                  }}
+                >
+                  <span
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 6,
+                      fontSize: 9,
+                      letterSpacing: "0.18em",
+                      color: isActive ? "var(--pink)" : "#7c7770",
+                      fontWeight: 700,
+                    }}
+                  >
+                    <Icon size={12} />
+                    {cat.code}
+                  </span>
+                  <span
+                    style={{
+                      fontSize: 10,
+                      fontWeight: 700,
+                      letterSpacing: "0.12em",
+                      padding: "3px 8px",
+                      background: isActive ? "var(--pink)" : "#1b1a18",
+                      color: isActive ? "#fff" : "#9c968e",
+                      border: isActive ? "1px solid var(--pink)" : "1px solid #2d2b28",
+                    }}
+                  >
+                    {String(count).padStart(2, "0")}
+                  </span>
+                </div>
+
+                <div>
+                  <div
+                    style={{
+                      fontFamily: "Anton, Impact, sans-serif",
+                      fontSize: 24,
+                      lineHeight: 1.02,
+                      letterSpacing: "0.02em",
+                      textTransform: "uppercase",
+                      color: isActive ? "#fff" : "#e2ddd5",
+                      marginBottom: 6,
+                    }}
+                  >
+                    {cat.label}
+                  </div>
+                  <p
+                    style={{
+                      margin: 0,
+                      fontSize: 11,
+                      lineHeight: 1.45,
+                      color: isActive ? "#d6d0c8" : "#86817a",
+                    }}
+                  >
+                    {cat.description}
+                  </p>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
       {/* Interactive Filter, Sort & View Toolbar */}
       <div
         style={{
-          padding: "18px clamp(24px, 6vw, 96px)",
+          padding: "14px clamp(24px, 6vw, 96px)",
           display: "flex",
           flexWrap: "wrap",
           alignItems: "center",
@@ -617,37 +790,34 @@ export default function Archives() {
           background: "#0e0e0e",
           borderBottom: "1px solid #1f1f1f",
           borderTop: "1px solid #1a1a1a",
-          marginTop: 24,
+          marginTop: 20,
         }}
       >
-        {/* Category Pills */}
-        <div style={{ display: "flex", gap: 8, overflowX: "auto", paddingBottom: 2 }}>
-          {ARCHIVE_CATEGORIES.map((cat) => {
-            const isActive = activeCategory === cat;
-            return (
-              <button
-                key={cat}
-                onClick={() => setActiveCategory(cat)}
-                style={{
-                  background: isActive ? "var(--pink)" : "#161616",
-                  color: isActive ? "#fff" : "#aaa",
-                  border: isActive ? "1px solid var(--pink)" : "1px solid #2a2a2a",
-                  padding: "8px 14px",
-                  borderRadius: 20,
-                  fontSize: 10,
-                  fontWeight: 700,
-                  letterSpacing: "0.1em",
-                  whiteSpace: "nowrap",
-                  transition: "all 0.2s ease",
-                }}
-              >
-                {cat}{" "}
-                <span style={{ opacity: isActive ? 0.9 : 0.55, marginLeft: 4 }}>
-                  ({categoryCounts[cat] ?? 0})
-                </span>
-              </button>
-            );
-          })}
+        <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+          <span
+            style={{
+              fontSize: 10,
+              letterSpacing: "0.16em",
+              textTransform: "uppercase",
+              color: "#858079",
+              fontWeight: 700,
+            }}
+          >
+            ACTIVE DIVISION:
+          </span>
+          <span
+            style={{
+              fontSize: 10,
+              letterSpacing: "0.14em",
+              textTransform: "uppercase",
+              color: "#fff",
+              background: "var(--pink)",
+              padding: "4px 10px",
+              fontWeight: 700,
+            }}
+          >
+            {activeCategory === "ALL" ? "ALL ARCHIVES" : activeCategory}
+          </span>
         </div>
 
         {/* Right Controls: Saved Toggle, Sort, View Mode */}
@@ -859,6 +1029,26 @@ export default function Archives() {
                         transition: "transform 0.4s ease",
                       }}
                     />
+
+                    {/* Top-left Division Tag */}
+                    <div
+                      style={{
+                        position: "absolute",
+                        top: 12,
+                        left: 12,
+                        background: "rgba(10, 10, 10, 0.86)",
+                        border: "1px solid rgba(255,255,255,0.18)",
+                        borderLeft: "3px solid var(--pink)",
+                        color: "#f4f0ea",
+                        padding: "5px 9px",
+                        fontSize: 9,
+                        letterSpacing: "0.14em",
+                        fontWeight: 700,
+                        textTransform: "uppercase",
+                      }}
+                    >
+                      {item.category}
+                    </div>
 
                     {/* Top-right Bookmark & User-submitted tag */}
                     <div
@@ -1304,6 +1494,29 @@ export default function Archives() {
               </div>
               <div>
                 <label className="eyebrow" style={{ display: "block", marginBottom: 6, color: "#333" }}>
+                  Category
+                </label>
+                <select
+                  value={editingStory.category}
+                  onChange={(e) =>
+                    setEditingStory({ ...editingStory, category: e.target.value })
+                  }
+                  style={{
+                    width: "100%",
+                    padding: 12,
+                    background: "#fff",
+                    color: "#111",
+                    border: "1px solid #ccc",
+                    marginBottom: 14,
+                  }}
+                >
+                  {ARCHIVE_CATEGORY_META.filter((c) => c.id !== "ALL").map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.label}
+                    </option>
+                  ))}
+                </select>
+                <label className="eyebrow" style={{ display: "block", marginBottom: 6, color: "#333" }}>
                   Featured Kit (Optional)
                 </label>
                 <input
@@ -1500,11 +1713,11 @@ export default function Archives() {
                       fontSize: 13,
                     }}
                   >
-                    <option value="COMMUNITY">COMMUNITY</option>
-                    <option value="MATCH DAY">MATCH DAY</option>
-                    <option value="COLLECTOR STORY">COLLECTOR STORY</option>
-                    <option value="STREET CULTURE">STREET CULTURE</option>
-                    <option value="HERITAGE">HERITAGE</option>
+                    {ARCHIVE_CATEGORY_META.filter((c) => c.id !== "ALL").map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.label}
+                      </option>
+                    ))}
                   </select>
                 </div>
               </div>
