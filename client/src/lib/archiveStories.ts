@@ -29,14 +29,14 @@ export interface CoverPreset {
 }
 
 export const COVER_PRESETS: CoverPreset[] = [
-  { label: "Brazil 1998 Home", url: "/jerseys/National/Brazil 1998 home vintage jersey.jpg" },
-  { label: "AC Milan 25/26", url: "/manus-storage/ac-milan-2526_b917ea29.jpg" },
-  { label: "ZOID Lagos Story", url: "/manus-storage/zoid-story_425b40db.jpg" },
-  { label: "Barcelona Heritage", url: "/manus-storage/barcelona_9a244f02.jpg" },
-  { label: "Inter Milan 25/26", url: "/manus-storage/inter-milan-2526_65e7cadc.jpg" },
-  { label: "Liverpool 25/26", url: "/manus-storage/liverpool-2526_78e5ffc7.jpg" },
-  { label: "Spain National", url: "/jerseys/National/Spain national.jpg" },
-  { label: "Japan 26 WC", url: "/jerseys/National/Japan 26 WCC.jpg" },
+  { label: "Usain Bolt — Berlin", url: "/athletes/berlin-usain-bolt-of-jamaica-celebrates-winning-the-gold-medal-in-the-mens-100-metres-final.png" },
+  { label: "Lionel Messi — Argentina", url: "/athletes/buenos-aires-argentina-lionel-messi-of-argentina-celebrates-after-scoring-the-teams-third.webp" },
+  { label: "Stephen Curry — Golden State", url: "/athletes/san-francisco-california-stephen-curry-of-the-golden-state-warriors-shoots-a-three-point-shot.png" },
+  { label: "Giannis — Bucks Dunk", url: "/athletes/boston-massachusetts-giannis-antetokounmpo-of-the-milwaukee-bucks-dunks-and-scores-against.png" },
+  { label: "Cristiano Ronaldo — UCL", url: "/athletes/kiev-ukraine-cristiano-ronaldo-of-real-madrid-lifts-the-uefa-champions-league-trophy-following.png" },
+  { label: "Michael Phelps — Olympics", url: "/athletes/Michael-Phelps-celebrates-gold-medals-2016-Olympics.png" },
+  { label: "Rafael Nadal — Roland Garros", url: "/athletes/nadal.png" },
+  { label: "Usain Bolt — Rio 200m", url: "/athletes/rio-de-janeiro-brazil-usain-bolt-of-jamaica-celebrates-winning-the-mens-200m-final-on-day-13.png" },
 ];
 
 export const ARCHIVE_CATEGORIES = [
@@ -60,7 +60,7 @@ export const ARCHIVE_CATEGORY_META: ArchiveCategoryMeta[] = [
     id: "ALL",
     code: "00 // INDEX",
     label: "ALL ARCHIVES",
-    description: "Every dossier across field, track & court",
+    description: "Every story across field, track & court",
   },
   {
     id: "ZOID SPORTS",
@@ -96,7 +96,7 @@ export const INITIAL_STORIES: ArchiveStory[] = [
     featured: true,
     content:
       "Watching Ronaldo on a CRT television in Surulere wearing this shirt changed how I saw football. It wasn't just a game; it was rhythm, flair, and unfiltered joy.\n\nEvery neighbor on our street squeezed into my uncle's parlor whenever Brazil played. When the power flickered, someone sprinted to fire up the generator before the second half kicked off. The yellow of Brazil on that screen — pure energy.\n\nI was 9 years old, wearing an oversized knockoff with the collar stretched out, and from that moment I knew I would collect authentic jerseys forever. Decades later, holding the real 1998 Nike template in my hands still brings back the hum of that living room.",
-    image: "/jerseys/National/Brazil 1998 home vintage jersey.jpg",
+    image: "/athletes/buenos-aires-argentina-lionel-messi-of-argentina-celebrates-after-scoring-the-teams-third.webp",
     likes: 42,
     comments: [
       {
@@ -121,7 +121,7 @@ export const INITIAL_STORIES: ArchiveStory[] = [
     featured: true,
     content:
       "Sourcing an original Milan kit in pristine condition was my holy grail. Carrying this piece back home to Nigeria built my passion for jersey curation.\n\nI found it tucked away in a tiny vintage stall two blocks from Navigli, wrapped in tissue paper alongside old matchday programs. The seller didn't even realize how crisp the sponsor print still was.\n\nWhen I brought it back to Abuja, friends treated it like a museum artifact. The scent of the cotton, the faded woven crest, the black-and-red stripes catching the evening light — it all tells a story that mass-produced replicas just can't replicate.",
-    image: "/manus-storage/ac-milan-2526_b917ea29.jpg",
+    image: "/athletes/kiev-ukraine-cristiano-ronaldo-of-real-madrid-lifts-the-uefa-champions-league-trophy-following.png",
     likes: 29,
     comments: [],
     isUserSubmitted: false,
@@ -139,7 +139,7 @@ export const INITIAL_STORIES: ArchiveStory[] = [
     featured: true,
     content:
       "Football jerseys aren't just for the pitch anymore. In Lagos, they are our everyday luxury — a badge of identity, grit, and cultural connection.\n\nI pair my Spain kit with wide-leg cargos to the market, throw an oversized blazer over it for gallery openings in Victoria Island, and wear it to Sunday coffee with friends. People stop you on the street not to debate offside calls, but to ask about the collar cut and the year.\n\nThe jersey has become a language everyone speaks — bridging generations, neighborhoods, and aesthetics without saying a word.",
-    image: "/manus-storage/zoid-story_425b40db.jpg",
+    image: "/athletes/berlin-usain-bolt-of-jamaica-celebrates-winning-the-gold-medal-in-the-mens-100-metres-final.png",
     likes: 58,
     comments: [
       {
@@ -169,7 +169,7 @@ export const INITIAL_STORIES: ArchiveStory[] = [
     readTime: "4 min read",
     content:
       "May 2015. Rain hammering the corrugated roof of our favorite viewing center in Yaba. You could barely hear the commentary over the storm, only the roar of forty people whenever Messi touched the ball.\n\nI had saved three months of allowance to buy that Blaugrana shirt from a trusted plug in Balogun Market. By full-time, it was soaked with rain and celebration.\n\nWhenever I pull that jersey out of my wardrobe today, I don't just see stripes — I smell wet concrete, suya smoke, and the unmistakable electricity of a Champions League night in Lagos.",
-    image: "/manus-storage/barcelona_9a244f02.jpg",
+    image: "/athletes/nadal.png",
     likes: 37,
     comments: [
       {
@@ -193,7 +193,7 @@ export const INITIAL_STORIES: ArchiveStory[] = [
     readTime: "2 min read",
     content:
       "Every Sunday at 5 PM sharp, our group meets at the turf pitch behind Wuse II. The rule is unspoken: you don't show up in a plain gym tee. You bring character.\n\nSomeone arrives in a crisp Nerazzurri shirt, another in a 2006 Japan away, another in a retro Premier League classic. Before a single pass is played, there's ten minutes of kit inspection and friendly banter.\n\nFootball builds the community, but the shirts turn a casual kickabout into a weekly ritual we all look forward to.",
-    image: "/manus-storage/inter-milan-2526_65e7cadc.jpg",
+    image: "/athletes/boston-massachusetts-giannis-antetokounmpo-of-the-milwaukee-bucks-dunks-and-scores-against.png",
     likes: 24,
     comments: [],
     isUserSubmitted: false,
@@ -210,7 +210,7 @@ export const INITIAL_STORIES: ArchiveStory[] = [
     readTime: "3 min read",
     content:
       "For years, I watched every Liverpool comeback wearing whatever red t-shirt I could find in my drawer. I promised myself that my very first paycheck after NYSC would go toward an authentic Anfield home shirt.\n\nWhen the package finally arrived in Port Harcourt, I didn't even wait to iron my work clothes — I put the jersey on immediately and wore it to dinner with my family.\n\nTo anyone else it's polyester and thread. To me, it's proof of patience, pride, and never walking alone.",
-    image: "/manus-storage/liverpool-2526_78e5ffc7.jpg",
+    image: "/athletes/warsaw-poland-cristiano-ronaldo-reacts-after-scoring-his-team-second-goal-during-the-uefa.png",
     likes: 51,
     comments: [
       {
@@ -235,7 +235,7 @@ export const INITIAL_STORIES: ArchiveStory[] = [
     featured: true,
     content:
       "5:45 AM at the Surulere track. The floodlights are fading into pale morning mist, and the only sound is spikes biting into worn tartan rubber.\n\nOur 4x400m crew meets three mornings a week before traffic locks down the city. Track culture doesn't get the same noise as Saturday football, yet the discipline is unmatched — split times, breathing cadences, and lightweight fabric that disappears at full stride.\n\nWhen you cross the line on the final rep, lungs burning and legs heavy, you understand why track gear is built around pure motion.",
-    image: "/manus-storage/zoid-jersey-detail_0ef688bb.jpg",
+    image: "/athletes/Michael-Phelps-celebrates-gold-medals-2016-Olympics.png",
     likes: 34,
     comments: [
       {
@@ -259,7 +259,7 @@ export const INITIAL_STORIES: ArchiveStory[] = [
     readTime: "3 min read",
     content:
       "Friday evenings in Ikoyi belong to the courts. One side is running crisp baseline rallies in tennis; two lanes over, a fast-paced pickleball doubles match is drawing a crowd, while badminton shuttles slice through the warm night air.\n\nCourt sports carry their own visual grammar — sharp collars, breathable mesh, and movement that pivots in a heartbeat. Off the court, those exact silhouettes translate effortlessly into Lagos nightlife.\n\nEvery match ends with cold water, racket bags slung over shoulders, and the next rematch already booked.",
-    image: "/jerseys/National/Japan 26 WCC.jpg",
+    image: "/athletes/san-francisco-california-stephen-curry-of-the-golden-state-warriors-shoots-a-three-point-shot.png",
     likes: 41,
     comments: [
       {
@@ -342,7 +342,7 @@ export const INITIAL_STORIES: ArchiveStory[] = [
     readTime: "3 min read",
     content:
       "Nothing compares to catching first light over the lagoon at kilometer six. Our Saturday morning run club started with four friends and a stopwatch; now thirty people show up in matching breathable tops before the city traffic even stirs.\n\nAfter the cooldown stretch, everyone grabs fruit and trades split times like trading cards.",
-    image: "/manus-storage/zoid-story_425b40db.jpg",
+    image: "/athletes/berlin-usain-bolt-of-jamaica-celebrates-winning-the-gold-medal-in-the-mens-100-metres-final.png",
     likes: 54,
     comments: [],
     isUserSubmitted: false,

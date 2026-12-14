@@ -1,32 +1,18 @@
-import { useEffect, useMemo, useState } from "react";
-import { Link } from "wouter";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  ArrowDownRight,
   ArrowUp,
   Bookmark,
-  ChevronLeft,
-  ChevronRight,
-  Clock,
-  Edit2,
+  Check,
+  ChevronDown,
   Heart,
-  Layers,
-  LayoutGrid,
-  List,
   MessageCircle,
   Plus,
-  RotateCcw,
   Search,
-  Send,
-  Shirt,
-  Target,
-  Timer,
-  Trash2,
-  Trophy,
-  UserCheck,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
 import Navbar from "@/components/Navbar";
+import SpotlightModal from "@/components/archives/SpotlightModal";
 import StoryReaderModal from "@/components/archives/StoryReaderModal";
 import {
   ARCHIVE_CATEGORIES,
@@ -34,15 +20,12 @@ import {
   COVER_PRESETS,
   INITIAL_STORIES,
   estimateReadTime,
-  type ArchiveCategory,
   type ArchiveStory,
   type Comment,
 } from "@/lib/archiveStories";
 
-const MARK = "/zoid-logo.svg";
-
 const STORAGE_KEYS = {
-  stories: "zoid_archive_stories_v3",
+  stories: "zoid_archive_stories_v4",
   legacyStoriesV2: "zoid_archive_stories_v2",
   legacyStoriesV1: "zoid_archive_stories_v1",
   likes: "zoid_archive_likes_v1",
@@ -50,15 +33,14 @@ const STORAGE_KEYS = {
   read: "zoid_archive_read_v1",
 };
 
-const DIVISION_ICONS: Record<ArchiveCategory, typeof Layers> = {
-  ALL: Layers,
-  "ZOID SPORTS": Trophy,
-  "ZOID TRACK": Timer,
-  "ZOID COURT": Target,
-};
-
 type SortMode = "newest" | "liked" | "discussed" | "chronological";
-type ViewMode = "grid" | "timeline";
+
+const SORT_OPTIONS: { value: SortMode; label: string }[] = [
+  { value: "newest", label: "Newest First" },
+  { value: "liked", label: "Most Liked" },
+  { value: "discussed", label: "Most Discussed" },
+  { value: "chronological", label: "Oldest First" },
+];
 
 function readStored<T>(key: string, fallback: T): T {
   try {
@@ -74,7 +56,6 @@ function loadArchiveStories(): ArchiveStory[] {
   if (existing && Array.isArray(existing) && existing.length > 0) {
     return existing;
   }
-  // Preserve any user-submitted stories from v1/v2 while migrating to new divisions
   const legacyV2 = readStored<ArchiveStory[]>(STORAGE_KEYS.legacyStoriesV2, []);
   const legacyV1 = readStored<ArchiveStory[]>(STORAGE_KEYS.legacyStoriesV1, []);
   const validCategories = new Set<string>(["ZOID SPORTS", "ZOID TRACK", "ZOID COURT"]);
@@ -87,13 +68,83 @@ function loadArchiveStories(): ArchiveStory[] {
   return [...migratedUserStories, ...INITIAL_STORIES];
 }
 
-function getInitials(name: string): string {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("");
+interface CustomDropdownProps<T extends string> {
+  value: T;
+  options: { value: T; label: string }[];
+  onChange: (value: T) => void;
+  ariaLabel: string;
+}
+
+function CustomDropdown<T extends string>({
+  value,
+  options,
+  onChange,
+  ariaLabel,
+}: CustomDropdownProps<T>) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const onClickOutside = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", onClickOutside);
+    return () => document.removeEventListener("mousedown", onClickOutside);
+  }, []);
+
+  const currentLabel = options.find((o) => o.value === value)?.label ?? value;
+
+  return (
+    <div ref={ref} className="relative">
+      <button
+        type="button"
+        aria-label={ariaLabel}
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+        className={`flex h-10 items-center justify-between gap-2.5 rounded-xl border px-3.5 text-xs font-semibold transition-all duration-200 ${
+          open
+            ? "border-[#b30d0d] bg-[var(--z-surface)] text-[var(--z-ink)] shadow-sm"
+            : "border-[var(--z-border)] bg-[var(--z-surface)] text-[var(--z-ink)] hover:border-[#b30d0d]/50"
+        }`}
+      >
+        <span>{currentLabel}</span>
+        <ChevronDown
+          size={14}
+          className={`text-[var(--z-muted)] transition-transform duration-200 ${
+            open ? "rotate-180 text-[#b30d0d]" : ""
+          }`}
+        />
+      </button>
+
+      {open && (
+        <div className="absolute right-0 z-30 mt-1.5 min-w-[170px] overflow-hidden rounded-xl border border-[var(--z-border)] bg-[var(--z-surface)] p-1.5 shadow-xl">
+          {options.map((opt) => {
+            const selected = opt.value === value;
+            return (
+              <button
+                key={opt.value}
+                type="button"
+                onClick={() => {
+                  onChange(opt.value);
+                  setOpen(false);
+                }}
+                className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs font-medium transition-colors ${
+                  selected
+                    ? "bg-[#b30d0d] text-white"
+                    : "text-[var(--z-ink)] hover:bg-[var(--z-surface-alt)]"
+                }`}
+              >
+                <span>{opt.label}</span>
+                {selected && <Check size={13} />}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
 }
 
 export default function Archives() {
@@ -111,10 +162,19 @@ export default function Archives() {
   const [activeCategory, setActiveCategory] = useState<string>("ALL");
   const [searchQuery, setSearchQuery] = useState("");
   const [sortMode, setSortMode] = useState<SortMode>("newest");
-  const [viewMode, setViewMode] = useState<ViewMode>("grid");
   const [savedOnly, setSavedOnly] = useState(false);
-  const [spotlightIndex, setSpotlightIndex] = useState(0);
   const [showBackToTop, setShowBackToTop] = useState(false);
+
+  const [spotlightStory, setSpotlightStory] = useState<ArchiveStory | null>(null);
+  const [readingStory, setReadingStory] = useState<ArchiveStory | null>(null);
+  const [submitOpen, setSubmitOpen] = useState(false);
+
+  // Story-first submission form state
+  const [title, setTitle] = useState("");
+  const [author, setAuthor] = useState("");
+  const [category, setCategory] = useState<string>("ZOID SPORTS");
+  const [coverImage, setCoverImage] = useState(COVER_PRESETS[2].url);
+  const [content, setContent] = useState("");
 
   useEffect(() => {
     const onScroll = () => setShowBackToTop(window.scrollY > 450);
@@ -122,28 +182,11 @@ export default function Archives() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  const [submitOpen, setSubmitOpen] = useState(false);
-  const [readingStory, setReadingStory] = useState<ArchiveStory | null>(null);
-  const [editingStory, setEditingStory] = useState<ArchiveStory | null>(null);
-  const [mobileMenu, setMobileMenu] = useState(false);
-
-  // Form state for new story
-  const [title, setTitle] = useState("");
-  const [author, setAuthor] = useState("");
-  const [location, setLocation] = useState("");
-  const [year, setYear] = useState("2026");
-  const [category, setCategory] = useState<string>("ZOID SPORTS");
-  const [kit, setKit] = useState("");
-  const [pullQuote, setPullQuote] = useState("");
-  const [coverImage, setCoverImage] = useState(COVER_PRESETS[2].url);
-  const [content, setContent] = useState("");
-
-  // Persist to localStorage
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEYS.stories, JSON.stringify(stories));
     } catch {
-      /* ignore storage quota errors */
+      /* ignore */
     }
   }, [stories]);
 
@@ -158,6 +201,7 @@ export default function Archives() {
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEYS.bookmarks, JSON.stringify(bookmarkedIds));
+      window.dispatchEvent(new CustomEvent("zoid:bookmarks-changed"));
     } catch {
       /* ignore */
     }
@@ -171,25 +215,6 @@ export default function Archives() {
     }
   }, [readIds]);
 
-  const featuredStories = useMemo(() => {
-    const featured = stories.filter((s) => s.featured);
-    return featured.length > 0 ? featured : stories.slice(0, 3);
-  }, [stories]);
-
-  const currentSpotlight =
-    featuredStories[spotlightIndex % Math.max(1, featuredStories.length)] ?? null;
-
-  const categoryCounts = useMemo(() => {
-    const counts: Record<string, number> = { ALL: stories.length };
-    for (const cat of ARCHIVE_CATEGORIES) {
-      if (cat === "ALL") continue;
-      counts[cat] = stories.filter((s) =>
-        s.category.toUpperCase().includes(cat)
-      ).length;
-    }
-    return counts;
-  }, [stories]);
-
   const filteredStories = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     const list = stories.filter((s) => {
@@ -202,7 +227,6 @@ export default function Archives() {
         s.title.toLowerCase().includes(q) ||
         s.content.toLowerCase().includes(q) ||
         s.author.toLowerCase().includes(q) ||
-        s.location.toLowerCase().includes(q) ||
         s.year.toLowerCase().includes(q) ||
         (s.kit && s.kit.toLowerCase().includes(q));
       return matchesCat && matchesSaved && matchesQuery;
@@ -218,7 +242,12 @@ export default function Archives() {
     });
   }, [stories, activeCategory, savedOnly, bookmarkedIds, searchQuery, sortMode]);
 
-  const openReader = (story: ArchiveStory) => {
+  const openSpotlight = (story: ArchiveStory) => {
+    setSpotlightStory(story);
+  };
+
+  const openFullReader = (story: ArchiveStory) => {
+    setSpotlightStory(null);
     setReadingStory(story);
     setReadIds((prev) => (prev.includes(story.id) ? prev : [...prev, story.id]));
   };
@@ -247,87 +276,25 @@ export default function Archives() {
     setBookmarkedIds((prev) =>
       alreadySaved ? prev.filter((item) => item !== id) : [...prev, id]
     );
-    toast.success(alreadySaved ? "Removed from saved stories" : "Story saved to bookmarks");
+    toast.success(
+      alreadySaved ? "Removed from saved stories" : "Story saved to bookmarks"
+    );
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!title.trim() || !author.trim() || !content.trim()) {
-      toast.error("Please fill in all required fields");
-      return;
-    }
-    const newStory: ArchiveStory = {
-      id: Date.now().toString(),
-      title: title.trim(),
-      author: author.trim(),
-      location: location.trim() || "Lagos, Nigeria",
-      year: year.trim() || "2026",
-      category,
-      kit: kit.trim() || undefined,
-      pullQuote: pullQuote.trim() || undefined,
-      readTime: estimateReadTime(content),
-      content: content.trim(),
-      image: coverImage || undefined,
-      likes: 1,
-      comments: [],
-      isUserSubmitted: true,
-    };
-    setStories((prev) => [newStory, ...prev]);
-    toast.success("Your story has been submitted to the ZOID Archives!", {
-      description: "You can edit or manage your story anytime from this page.",
-    });
-    setSubmitOpen(false);
-    setTitle("");
-    setAuthor("");
-    setLocation("");
-    setKit("");
-    setPullQuote("");
-    setContent("");
-  };
-
-  const handleEdit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!editingStory) return;
-    if (!editingStory.isUserSubmitted) {
-      toast.error("Only user-submitted posts can be edited.");
-      return;
-    }
-    const updated: ArchiveStory = {
-      ...editingStory,
-      readTime: estimateReadTime(editingStory.content),
-    };
-    setStories((prev) => prev.map((s) => (s.id === updated.id ? updated : s)));
-    if (readingStory?.id === updated.id) {
-      setReadingStory(updated);
-    }
-    toast.success("Story updated successfully");
-    setEditingStory(null);
-  };
-
-  const handleDelete = (id: string) => {
-    const story = stories.find((s) => s.id === id);
-    if (!story?.isUserSubmitted) {
-      toast.error("Only user-submitted posts can be deleted.");
-      return;
-    }
-    if (!confirm("Are you sure you want to delete your story from the archives?")) {
-      return;
-    }
-    setStories((prev) => prev.filter((s) => s.id !== id));
-    if (readingStory?.id === id) setReadingStory(null);
-    toast.success("Your story has been deleted.");
-  };
-
-  const handleAddComment = (storyId: string, cAuthor: string, cText: string) => {
-    if (!cAuthor.trim() || !cText.trim()) {
-      toast.error("Please enter your name and response");
+  const handleAddComment = (
+    storyId: string,
+    commentAuthor: string,
+    text: string
+  ): boolean => {
+    if (!commentAuthor.trim() || !text.trim()) {
+      toast.error("Please enter your name and comment");
       return false;
     }
     const newComment: Comment = {
-      id: Date.now().toString(),
-      author: cAuthor.trim(),
-      text: cText.trim(),
-      createdAt: new Date().toISOString().split("T")[0],
+      id: `c-${Date.now()}`,
+      author: commentAuthor.trim(),
+      text: text.trim(),
+      createdAt: new Date().toISOString().slice(0, 10),
     };
     setStories((prev) =>
       prev.map((s) =>
@@ -339,1566 +306,440 @@ export default function Archives() {
         prev ? { ...prev, comments: [...prev.comments, newComment] } : prev
       );
     }
-    toast.success("Response posted!");
+    toast.success("Comment posted");
     return true;
   };
 
-  const resetFilters = () => {
-    setActiveCategory("ALL");
-    setSearchQuery("");
-    setSavedOnly(false);
-    setSortMode("newest");
+  const handleSubmitStory = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!title.trim() || !author.trim() || !content.trim()) {
+      toast.error("Please fill in title, author, and your story");
+      return;
+    }
+    const currentYear = new Date().getFullYear().toString();
+    const newStory: ArchiveStory = {
+      id: Date.now().toString(),
+      title: title.trim(),
+      author: author.trim(),
+      location: "Lagos",
+      year: currentYear,
+      category,
+      readTime: estimateReadTime(content),
+      content: content.trim(),
+      image: coverImage,
+      likes: 1,
+      comments: [],
+      isUserSubmitted: true,
+    };
+    setStories((prev) => [newStory, ...prev]);
+    setSubmitOpen(false);
+    setTitle("");
+    setAuthor("");
+    setContent("");
+    toast.success("Your story has been published to ZOID Archives");
   };
 
-  const hasActiveFilters =
-    activeCategory !== "ALL" || searchQuery.trim() !== "" || savedOnly;
+  const wordCount = content.trim() ? content.trim().split(/\s+/).length : 0;
+
+  const categoryDropdownOptions = ARCHIVE_CATEGORIES.map((cat) => ({
+    value: cat,
+    label: cat === "ALL" ? "All Stories" : cat,
+  }));
 
   return (
-    <main className="zoid-shell collection-page" style={{ background: "#ffffff", color: "#111111" }}>
-      <Navbar
-        mobileMenu={mobileMenu}
-        setMobileMenu={setMobileMenu}
-        onOpenSubmit={() => setSubmitOpen(true)}
+    <div className="relative min-h-screen bg-[var(--z-bg)] text-[var(--z-ink)]">
+      {/* Atmospheric ZOID crimson & subtle track-lane ambient backdrop */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-0"
+        style={{
+          backgroundImage:
+            "radial-gradient(ellipse 65% 45% at 88% 0%, rgba(179,13,13,0.10), transparent 65%), radial-gradient(ellipse 40% 35% at 8% 12%, rgba(179,13,13,0.05), transparent 60%), repeating-linear-gradient(135deg, var(--z-stripe) 0px, var(--z-stripe) 1px, transparent 1px, transparent 32px)",
+        }}
       />
 
-      {/* Substack-Inspired Hero Banner on Opacified ZOID Wine Backdrop + Watermark Logo */}
-      <section aria-label="ZOID Archives Hero" className="archive-hero-wrap">
-        <img
-          src={MARK}
-          alt=""
-          aria-hidden="true"
-          className="archive-hero-watermark"
-        />
-        <div className="archive-hero-banner" style={{ position: "relative", zIndex: 1 }}>
-          {/* Left Hero Copy */}
-          <div style={{ display: "flex", flexDirection: "column", gap: 18, position: "relative", zIndex: 2 }}>
-            {/* Contributor Avatar Stack */}
-            <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-              <div style={{ display: "flex", alignItems: "center" }}>
-                {stories.slice(0, 5).map((s, idx) => (
-                  <div
-                    key={s.id}
-                    title={s.author}
-                    style={{
-                      width: 30,
-                      height: 30,
-                      borderRadius: "50%",
-                      background: idx % 2 === 0 ? "#111111" : "#ffffff",
-                      color: idx % 2 === 0 ? "#ffffff" : "#b30d0d",
-                      border: "2px solid #b30d0d",
-                      display: "grid",
-                      placeItems: "center",
-                      fontSize: 10,
-                      fontWeight: 800,
-                      marginLeft: idx === 0 ? 0 : -8,
-                    }}
-                  >
-                    {getInitials(s.author)}
-                  </div>
-                ))}
-              </div>
-              <span style={{ fontSize: 12, color: "rgba(255,255,255,0.92)", fontWeight: 500 }}>
-                Where ZOID storytellers publish across sports, track &amp; court
-              </span>
-            </div>
+      <Navbar />
 
-            <h1
-              style={{
-                fontFamily: "Anton, Impact, sans-serif",
-                fontWeight: 400,
-                fontSize: "clamp(36px, 5vw, 64px)",
-                lineHeight: 0.94,
-                letterSpacing: "-0.015em",
-                textTransform: "uppercase",
-                margin: 0,
-                color: "#ffffff",
-              }}
-            >
-              Stories from the pitch,{" "}
-              <span style={{ color: "#ffffff", opacity: 0.92 }}>track &amp; court</span>
-            </h1>
-
-            <p
-              style={{
-                margin: 0,
-                fontSize: 14,
-                lineHeight: 1.6,
-                color: "rgba(255,255,255,0.88)",
-                maxWidth: 480,
-              }}
-            >
-              Every kit, sprint, and rally carries a memory. Read community stories
-              or publish your own to the ZOID Archives.
+      <main className="relative z-10 mx-auto max-w-[1440px] px-4 pt-24 pb-24 md:pb-20 sm:px-6 lg:px-10">
+        {/* Hero Header */}
+        <header className="flex flex-col justify-between gap-6 border-b border-[var(--z-border)] pb-8 lg:flex-row lg:items-end">
+          <div className="max-w-xl">
+            <p className="flex items-center gap-2 text-[11px] font-bold tracking-[0.22em] text-[#b30d0d] uppercase">
+              <span className="h-2 w-2 animate-pulse rounded-full bg-[#b30d0d]" />
+              <span>The Archives</span>
             </p>
-
-            <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", marginTop: 4 }}>
+            <h1
+              className="mt-2 text-4xl sm:text-5xl lg:text-6xl leading-[0.95] tracking-tight text-[var(--z-ink)] uppercase"
+              style={{ fontFamily: "Anton, Impact, sans-serif" }}
+            >
+              Athlete Stories
+            </h1>
+            <p className="mt-3 text-sm leading-relaxed text-[var(--z-muted)]">
+              A growing collection of athlete stories, personal journeys,
+              experiences, challenges and achievements.
+            </p>
+            <div className="mt-5 flex flex-wrap items-center gap-3">
               <button
                 type="button"
-                className="archive-hero-btn-primary"
                 onClick={() => setSubmitOpen(true)}
-                style={{
-                  background: "#ffffff",
-                  color: "#111111",
-                  border: "none",
-                  borderRadius: 10,
-                  padding: "12px 20px",
-                  fontSize: 12,
-                  fontWeight: 700,
-                  letterSpacing: "0.04em",
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: 8,
-                  cursor: "pointer",
-                  boxShadow: "0 8px 20px rgba(0,0,0,0.18)",
-                }}
+                className="group inline-flex items-center gap-2 rounded-full bg-[#b30d0d] px-5 py-2.5 text-xs font-bold tracking-wider text-white uppercase shadow-md shadow-[#b30d0d]/25 transition-all duration-200 hover:bg-[#c81010] hover:shadow-[0_0_24px_rgba(179,13,13,0.4)] active:scale-[0.97]"
               >
-                Tell Your Story <Plus size={15} />
+                <Plus
+                  size={14}
+                  className="transition-transform duration-200 group-hover:rotate-90"
+                />
+                <span>Tell Your Story</span>
               </button>
-              {currentSpotlight && (
-                <button
-                  type="button"
-                  className="archive-hero-btn-secondary"
-                  onClick={() => openReader(currentSpotlight)}
-                  style={{
-                    background: "rgba(0,0,0,0.22)",
-                    color: "#ffffff",
-                    border: "1px solid rgba(255,255,255,0.34)",
-                    borderRadius: 10,
-                    padding: "11px 16px",
-                    fontSize: 11,
-                    fontWeight: 600,
-                    letterSpacing: "0.06em",
-                    textTransform: "uppercase",
-                    cursor: "pointer",
-                  }}
-                >
-                  Read Stories
-                </button>
-              )}
             </div>
           </div>
 
-          {/* Right Hero Stacked Preview Card Deck */}
-          {currentSpotlight && (
-            <div
-              style={{
-                position: "relative",
-                display: "flex",
-                justifyContent: "center",
-                alignItems: "center",
-                minHeight: 270,
-              }}
-            >
-              {/* Back-left deck card */}
-              <div
-                aria-hidden="true"
-                className="archive-deck-back"
-                style={{
-                  position: "absolute",
-                  width: "min(270px, 82%)",
-                  height: 230,
-                  background: "rgba(255, 255, 255, 0.16)",
-                  border: "1px solid rgba(255,255,255,0.22)",
-                  borderRadius: 14,
-                  transform: "translate(-30px, 10px) rotate(-4deg)",
-                }}
+          {/* Right Controls: Search + Custom Dropdowns + Saved Filter */}
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="relative w-full sm:w-52">
+              <Search
+                size={14}
+                className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-[var(--z-muted)]"
               />
-              {/* Back-right deck card */}
-              <div
-                aria-hidden="true"
-                className="archive-deck-back"
-                style={{
-                  position: "absolute",
-                  width: "min(270px, 82%)",
-                  height: 230,
-                  background: "rgba(255, 255, 255, 0.22)",
-                  border: "1px solid rgba(255,255,255,0.25)",
-                  borderRadius: 14,
-                  transform: "translate(30px, 12px) rotate(4deg)",
-                }}
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search stories..."
+                className="h-10 w-full rounded-xl border border-[var(--z-border)] bg-[var(--z-surface)] pr-3 pl-9 text-xs text-[var(--z-ink)] placeholder:text-[var(--z-muted)] focus:border-[#b30d0d] focus:outline-none"
               />
-
-              {/* Front Featured White Story Card */}
-              <div
-                className="archive-spotlight-card"
-                onClick={() => openReader(currentSpotlight)}
-                style={{
-                  position: "relative",
-                  zIndex: 2,
-                  width: "min(305px, 100%)",
-                  background: "#ffffff",
-                  color: "#111111",
-                  borderRadius: 14,
-                  padding: 16,
-                  boxShadow: "0 20px 44px rgba(0, 0, 0, 0.28)",
-                  cursor: "pointer",
-                }}
-              >
-                <div
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    gap: 8,
-                    marginBottom: 10,
-                  }}
-                >
-                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                    <span
-                      style={{
-                        width: 26,
-                        height: 26,
-                        borderRadius: "50%",
-                        background: "#b30d0d",
-                        color: "#ffffff",
-                        display: "grid",
-                        placeItems: "center",
-                        fontSize: 9,
-                        fontWeight: 800,
-                      }}
-                    >
-                      {getInitials(currentSpotlight.author)}
-                    </span>
-                    <div>
-                      <div style={{ fontSize: 10, fontWeight: 700, lineHeight: 1.1, color: "#b30d0d" }}>
-                        {currentSpotlight.category}
-                      </div>
-                      <div style={{ fontSize: 10, color: "#666" }}>
-                        {currentSpotlight.author}
-                      </div>
-                    </div>
-                  </div>
-                  <div style={{ display: "flex", gap: 4 }} onClick={(e) => e.stopPropagation()}>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setSpotlightIndex((i) =>
-                          i === 0 ? featuredStories.length - 1 : i - 1
-                        )
-                      }
-                      style={{
-                        width: 24,
-                        height: 24,
-                        borderRadius: 6,
-                        border: "1px solid #e0dcd5",
-                        display: "grid",
-                        placeItems: "center",
-                        color: "#333",
-                      }}
-                      aria-label="Previous featured story"
-                    >
-                      <ChevronLeft size={13} />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setSpotlightIndex((i) => (i + 1) % featuredStories.length)
-                      }
-                      style={{
-                        width: 24,
-                        height: 24,
-                        borderRadius: 6,
-                        border: "1px solid #e0dcd5",
-                        display: "grid",
-                        placeItems: "center",
-                        color: "#333",
-                      }}
-                      aria-label="Next featured story"
-                    >
-                      <ChevronRight size={13} />
-                    </button>
-                  </div>
-                </div>
-
-                {currentSpotlight.image && (
-                  <div
-                    style={{
-                      height: 120,
-                      borderRadius: 8,
-                      overflow: "hidden",
-                      marginBottom: 10,
-                      background: "#f3f1ed",
-                    }}
-                  >
-                    <img
-                      src={currentSpotlight.image}
-                      alt={currentSpotlight.title}
-                      style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
-                    />
-                  </div>
-                )}
-
-                <h2
-                  style={{
-                    fontFamily: "Anton, Impact, sans-serif",
-                    fontWeight: 400,
-                    fontSize: 20,
-                    lineHeight: 1.05,
-                    textTransform: "uppercase",
-                    margin: "0 0 6px",
-                    color: "#111111",
-                  }}
-                >
-                  {currentSpotlight.title}
-                </h2>
-                <p
-                  style={{
-                    margin: "0 0 12px",
-                    fontSize: 11.5,
-                    lineHeight: 1.45,
-                    color: "#4a4742",
-                    display: "-webkit-box",
-                    WebkitLineClamp: 2,
-                    WebkitBoxOrient: "vertical",
-                    overflow: "hidden",
-                  }}
-                >
-                  {currentSpotlight.pullQuote || currentSpotlight.content}
-                </p>
-
-                <span
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 5,
-                    background: "#b30d0d",
-                    color: "#ffffff",
-                    padding: "6px 12px",
-                    borderRadius: 999,
-                    fontSize: 10,
-                    fontWeight: 700,
-                    letterSpacing: "0.06em",
-                  }}
-                >
-                  Read Story <ChevronRight size={12} />
-                </span>
-              </div>
             </div>
-          )}
-        </div>
-      </section>
 
-      {/* Sticky Substack-Style Category Pill Bar + Controls (Red & White) */}
-      <div className="archive-pill-bar">
-        {/* Horizontal Category Pills */}
-        <div className="archive-pills-scroll">
-          {ARCHIVE_CATEGORY_META.map((cat) => {
-            const isActive = activeCategory === cat.id;
-            const count = categoryCounts[cat.id] ?? 0;
-            const displayLabel = cat.id === "ALL" ? "All" : cat.label;
+            <CustomDropdown
+              ariaLabel="Filter stories by category"
+              value={activeCategory}
+              options={categoryDropdownOptions}
+              onChange={setActiveCategory}
+            />
+
+            <CustomDropdown
+              ariaLabel="Sort stories"
+              value={sortMode}
+              options={SORT_OPTIONS}
+              onChange={setSortMode}
+            />
+
+            <button
+              type="button"
+              onClick={() => setSavedOnly((v) => !v)}
+              className={`inline-flex h-10 items-center gap-1.5 rounded-xl border px-3.5 text-xs font-semibold transition-all duration-200 active:scale-95 ${
+                savedOnly
+                  ? "border-[#b30d0d] bg-[#b30d0d] text-white shadow-sm"
+                  : "border-[var(--z-border)] bg-[var(--z-surface)] text-[var(--z-ink)] hover:border-[#b30d0d]/50"
+              }`}
+            >
+              <Bookmark
+                size={13}
+                className={savedOnly ? "fill-white text-white" : "text-[#b30d0d]"}
+              />
+              <span>Saved ({bookmarkedIds.length})</span>
+            </button>
+          </div>
+        </header>
+
+        {/* Category Quick Pills with hover & select animations */}
+        <div className="mt-5 flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+          {ARCHIVE_CATEGORY_META.map((meta) => {
+            const active = activeCategory === meta.id;
             return (
               <button
-                key={cat.id}
+                key={meta.id}
                 type="button"
-                className="archive-pill"
-                onClick={() => setActiveCategory(cat.id)}
-                title={cat.description}
-                style={{
-                  background: isActive ? "#b30d0d" : "#ffffff",
-                  color: isActive ? "#ffffff" : "#222222",
-                  border: isActive ? "1px solid #b30d0d" : "1px solid #dcd8d0",
-                  padding: "8px 15px",
-                  borderRadius: 999,
-                  fontSize: 11,
-                  fontWeight: 700,
-                  letterSpacing: "0.04em",
-                  whiteSpace: "nowrap",
-                  transition: "all 0.18s ease",
-                  cursor: "pointer",
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: 6,
-                }}
+                onClick={() => setActiveCategory(meta.id)}
+                className={`shrink-0 rounded-full border px-4 py-1.5 text-[11px] font-bold tracking-wider uppercase transition-all duration-200 active:scale-95 ${
+                  active
+                    ? "scale-[1.03] border-[#b30d0d] bg-[#b30d0d] text-white shadow-md shadow-[#b30d0d]/25"
+                    : "border-[var(--z-border)] bg-[var(--z-surface)] text-[var(--z-muted)] hover:-translate-y-0.5 hover:border-[#b30d0d]/60 hover:text-[var(--z-ink)]"
+                }`}
               >
-                <span>{displayLabel}</span>
-                <span
-                  style={{
-                    fontSize: 10,
-                    opacity: isActive ? 0.9 : 0.55,
-                    fontWeight: 600,
-                  }}
-                >
-                  {count}
-                </span>
+                {meta.label}
               </button>
             );
           })}
         </div>
 
-        {/* Right Controls: Search, Saved Toggle, Sort, View Mode */}
-        <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-          <div
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              background: "#f7f6f3",
-              border: "1px solid #dcd8d0",
-              borderRadius: 999,
-              padding: "6px 12px",
-              gap: 6,
-            }}
-          >
-            <Search size={13} style={{ color: "#777" }} />
-            <input
-              type="text"
-              placeholder="Search stories..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              style={{
-                background: "transparent",
-                border: "none",
-                outline: "none",
-                color: "#111111",
-                fontSize: 11,
-                width: 130,
-              }}
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => setSearchQuery("")}
-                style={{ background: "transparent", border: "none", color: "#777", padding: 0 }}
-                aria-label="Clear search"
-              >
-                <X size={13} />
-              </button>
-            )}
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setSavedOnly((v) => !v)}
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 6,
-              padding: "7px 12px",
-              borderRadius: 999,
-              border: `1px solid ${savedOnly ? "#b30d0d" : "#dcd8d0"}`,
-              background: savedOnly ? "rgba(179, 13, 13, 0.08)" : "#ffffff",
-              color: savedOnly ? "#b30d0d" : "#333333",
-              fontSize: 10,
-              letterSpacing: "0.08em",
-              textTransform: "uppercase",
-              fontWeight: 700,
-              cursor: "pointer",
-            }}
-          >
-            <Bookmark size={12} fill={savedOnly ? "#b30d0d" : "none"} />
-            Saved ({bookmarkedIds.length})
-          </button>
-
-          <select
-            aria-label="Sort stories"
-            value={sortMode}
-            onChange={(e) => setSortMode(e.target.value as SortMode)}
-            style={{
-              background: "#ffffff",
-              border: "1px solid #dcd8d0",
-              borderRadius: 999,
-              color: "#222222",
-              padding: "7px 12px",
-              fontSize: 10,
-              letterSpacing: "0.06em",
-              textTransform: "uppercase",
-              fontWeight: 600,
-            }}
-          >
-            <option value="newest">Latest Year</option>
-            <option value="liked">Most Liked</option>
-            <option value="discussed">Most Discussed</option>
-            <option value="chronological">Oldest First</option>
-          </select>
-
-          <div
-            style={{
-              display: "inline-flex",
-              border: "1px solid #dcd8d0",
-              borderRadius: 999,
-              overflow: "hidden",
-              background: "#ffffff",
-            }}
-            aria-label="View mode"
-          >
-            <button
-              type="button"
-              onClick={() => setViewMode("grid")}
-              style={{
-                padding: "7px 10px",
-                background: viewMode === "grid" ? "#b30d0d" : "transparent",
-                color: viewMode === "grid" ? "#ffffff" : "#666666",
-                display: "grid",
-                placeItems: "center",
-              }}
-              title="Masonry Feed View"
-              aria-label="Masonry feed view"
-            >
-              <LayoutGrid size={13} />
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode("timeline")}
-              style={{
-                padding: "7px 10px",
-                background: viewMode === "timeline" ? "#b30d0d" : "transparent",
-                color: viewMode === "timeline" ? "#ffffff" : "#666666",
-                display: "grid",
-                placeItems: "center",
-              }}
-              title="Timeline Story View"
-              aria-label="Timeline view"
-            >
-              <List size={13} />
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* Results Count Bar */}
-      <div
-        style={{
-          padding: "16px clamp(16px, 5vw, 72px) 0",
-          background: "#ffffff",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          fontSize: 10,
-          letterSpacing: "0.14em",
-          color: "#6b6660",
-          textTransform: "uppercase",
-        }}
-      >
-        <span>
-          Showing {filteredStories.length} of {stories.length} archive{" "}
-          {filteredStories.length === 1 ? "story" : "stories"}
-        </span>
-        {hasActiveFilters && (
-          <button
-            type="button"
-            onClick={resetFilters}
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 5,
-              color: "#b30d0d",
-              fontSize: 10,
-              letterSpacing: "0.12em",
-              textTransform: "uppercase",
-              fontWeight: 700,
-            }}
-          >
-            <RotateCcw size={12} /> Reset Filters
-          </button>
-        )}
-      </div>
-
-      {/* Stories Masonry Feed or Timeline View */}
-      <section style={{ padding: "20px clamp(16px, 5vw, 72px) 96px", background: "#ffffff" }}>
+        {/* Stories Grid */}
         {filteredStories.length === 0 ? (
-          <div
-            style={{
-              padding: "72px 24px",
-              textAlign: "center",
-              border: "1px dashed #d6d2ca",
-              borderRadius: 16,
-              background: "#faf9f7",
-            }}
-          >
-            <p className="eyebrow" style={{ color: "#b30d0d" }}>
-              NO MATCHING STORIES
+          <div className="mt-10 rounded-2xl border border-[var(--z-border)] bg-[var(--z-surface)] p-10 text-center shadow-sm">
+            <p className="text-sm text-[var(--z-muted)]">
+              No athlete stories match your current filters.
             </p>
-            <h2
-              style={{
-                fontFamily: "Anton, Impact, sans-serif",
-                fontWeight: 400,
-                fontSize: "clamp(34px, 5vw, 56px)",
-                margin: "0 0 12px",
-                textTransform: "uppercase",
-                color: "#111111",
+            <button
+              type="button"
+              onClick={() => {
+                setActiveCategory("ALL");
+                setSearchQuery("");
+                setSavedOnly(false);
               }}
+              className="mt-4 rounded-full bg-[#b30d0d] px-5 py-2 text-xs font-bold tracking-wider text-white uppercase"
             >
-              NOTHING IN THIS ARCHIVE
-            </h2>
-            <p style={{ color: "#66615b", fontSize: 13, marginBottom: 24 }}>
-              Try clearing your search or switching categories — or be the first to
-              share this memory.
-            </p>
-            <div style={{ display: "flex", gap: 12, justifyContent: "center", flexWrap: "wrap" }}>
-              <button
-                className="ghost-button"
-                onClick={resetFilters}
-                style={{ color: "#111111", borderColor: "#ccc6bc" }}
-              >
-                Reset Filters
-              </button>
-              <button className="pink-button" onClick={() => setSubmitOpen(true)}>
-                Tell Your Story <Plus size={15} />
-              </button>
-            </div>
-          </div>
-        ) : viewMode === "grid" ? (
-          <div className="archive-masonry">
-            {filteredStories.map((item, idx) => {
-              const isLiked = likedIds.includes(item.id);
-              const isSaved = bookmarkedIds.includes(item.id);
-              const imageHeight = idx % 3 === 1 ? 210 : idx % 3 === 2 ? 160 : 185;
-              const hasImage = Boolean(item.image);
-              return (
-                <article key={item.id} className="archive-masonry-card">
-                  {/* Author Header Row */}
-                  <div
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "space-between",
-                      gap: 8,
-                    }}
-                  >
-                    <div style={{ display: "flex", alignItems: "center", gap: 9, minWidth: 0 }}>
-                      <div
-                        style={{
-                          width: 32,
-                          height: 32,
-                          borderRadius: "50%",
-                          background: hasImage ? "#111111" : "#b30d0d",
-                          color: "#ffffff",
-                          display: "grid",
-                          placeItems: "center",
-                          fontSize: 10,
-                          fontWeight: 800,
-                          flexShrink: 0,
-                        }}
-                      >
-                        {getInitials(item.author)}
-                      </div>
-                      <div style={{ minWidth: 0 }}>
-                        <div
-                          style={{
-                            fontSize: 13,
-                            fontWeight: 700,
-                            color: "#111111",
-                            whiteSpace: "nowrap",
-                            overflow: "hidden",
-                            textOverflow: "ellipsis",
-                          }}
-                        >
-                          {item.author}
-                        </div>
-                      </div>
-                    </div>
-
-                    <div style={{ display: "flex", alignItems: "center", gap: 6, flexShrink: 0 }}>
-                      <span
-                        style={{
-                          fontSize: 8.5,
-                          letterSpacing: "0.08em",
-                          textTransform: "uppercase",
-                          fontWeight: 700,
-                          color: "#b30d0d",
-                          background: "rgba(179, 13, 13, 0.08)",
-                          border: "1px solid rgba(179, 13, 13, 0.22)",
-                          padding: "3px 7px",
-                          borderRadius: 999,
-                        }}
-                      >
-                        {item.category}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => toggleBookmark(item.id)}
-                        style={{
-                          color: isSaved ? "#b30d0d" : "#888",
-                          display: "grid",
-                          placeItems: "center",
-                          padding: 2,
-                        }}
-                        title={isSaved ? "Remove bookmark" : "Save story"}
-                        aria-label={isSaved ? "Remove bookmark" : "Save story"}
-                      >
-                        <Bookmark size={14} fill={isSaved ? "currentColor" : "none"} />
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Title & Story Excerpt */}
-                  <div onClick={() => openReader(item)} style={{ cursor: "pointer" }}>
-                    <h3
-                      className="archive-card-title"
-                      style={{
-                        fontFamily: "Anton, Impact, sans-serif",
-                        fontWeight: 400,
-                        fontSize: 20,
-                        color: "#111111",
-                        lineHeight: 1.08,
-                        margin: "0 0 8px",
-                        textTransform: "uppercase",
-                        letterSpacing: "0.015em",
-                      }}
-                    >
-                      {item.title}
-                    </h3>
-
-                    {hasImage ? (
-                      <p
-                        style={{
-                          color: "#45423d",
-                          fontSize: 13,
-                          lineHeight: 1.55,
-                          margin: 0,
-                          display: "-webkit-box",
-                          WebkitLineClamp: 3,
-                          WebkitBoxOrient: "vertical",
-                          overflow: "hidden",
-                        }}
-                      >
-                        {item.pullQuote ? `“${item.pullQuote}”` : item.content}
-                      </p>
-                    ) : (
-                      <div style={{ display: "grid", gap: 8 }}>
-                        {item.pullQuote && (
-                          <p
-                            style={{
-                              margin: 0,
-                              padding: "8px 12px",
-                              borderLeft: "3px solid #b30d0d",
-                              background: "#faf8f5",
-                              color: "#1a1917",
-                              fontSize: 13,
-                              fontWeight: 600,
-                              lineHeight: 1.5,
-                            }}
-                          >
-                            “{item.pullQuote}”
-                          </p>
-                        )}
-                        <p
-                          style={{
-                            color: "#4a4742",
-                            fontSize: 13,
-                            lineHeight: 1.6,
-                            margin: 0,
-                            display: "-webkit-box",
-                            WebkitLineClamp: 5,
-                            WebkitBoxOrient: "vertical",
-                            overflow: "hidden",
-                          }}
-                        >
-                          {item.content}
-                        </p>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Embedded Rounded Media Preview (only when story has an image) */}
-                  {item.image && (
-                    <div
-                      className="archive-card-media"
-                      onClick={() => openReader(item)}
-                      style={{
-                        height: imageHeight,
-                        borderRadius: 10,
-                        overflow: "hidden",
-                        position: "relative",
-                        cursor: "pointer",
-                        background: "#f3f1ed",
-                        border: "1px solid #e7e4de",
-                      }}
-                    >
-                      <img
-                        src={item.image}
-                        alt={item.title}
-                        loading="lazy"
-                        decoding="async"
-                        style={{
-                          width: "100%",
-                          height: "100%",
-                          objectFit: "cover",
-                          display: "block",
-                        }}
-                      />
-                      {item.isUserSubmitted && (
-                        <div
-                          style={{
-                            position: "absolute",
-                            top: 8,
-                            right: 8,
-                            background: "#b30d0d",
-                            color: "#ffffff",
-                            padding: "3px 7px",
-                            borderRadius: 999,
-                            fontSize: 8,
-                            letterSpacing: "0.12em",
-                            fontWeight: 700,
-                            display: "inline-flex",
-                            alignItems: "center",
-                            gap: 4,
-                          }}
-                        >
-                          <UserCheck size={10} /> YOUR POST
-                        </div>
-                      )}
-                    </div>
-                  )}
-
-                  {/* Status Pill Row for Text-Only User Stories */}
-                  {!item.image && item.isUserSubmitted && (
-                    <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                      <span
-                        style={{
-                          background: "#b30d0d",
-                          color: "#ffffff",
-                          padding: "2px 8px",
-                          borderRadius: 999,
-                          fontSize: 8,
-                          letterSpacing: "0.12em",
-                          fontWeight: 700,
-                          display: "inline-flex",
-                          alignItems: "center",
-                          gap: 4,
-                        }}
-                      >
-                        <UserCheck size={10} /> YOUR POST
-                      </span>
-                    </div>
-                  )}
-
-                  {/* Bottom Engagement Rail */}
-                  <div
-                    style={{
-                      paddingTop: 8,
-                      borderTop: "1px solid #f0ede7",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "space-between",
-                    }}
-                  >
-                    <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-                      <button
-                        type="button"
-                        className="archive-engage-btn"
-                        onClick={() => toggleLike(item.id)}
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          gap: 5,
-                          color: isLiked ? "#b30d0d" : "#6e6a64",
-                          fontSize: 12,
-                          fontWeight: 600,
-                          padding: 0,
-                        }}
-                        title={isLiked ? "Unlike" : "Like"}
-                      >
-                        <Heart size={15} fill={isLiked ? "currentColor" : "none"} />
-                        <span>{item.likes}</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        className="archive-engage-btn"
-                        onClick={() => openReader(item)}
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          gap: 5,
-                          color: "#6e6a64",
-                          fontSize: 12,
-                          padding: 0,
-                        }}
-                        title="Responses"
-                      >
-                        <MessageCircle size={14} />
-                        <span>{item.comments.length}</span>
-                      </button>
-                    </div>
-
-                    <button
-                      type="button"
-                      className="archive-read-btn"
-                      onClick={() => openReader(item)}
-                      style={{
-                        color: "#b30d0d",
-                        fontSize: 10,
-                        letterSpacing: "0.08em",
-                        fontWeight: 700,
-                        textTransform: "uppercase",
-                        display: "inline-flex",
-                        alignItems: "center",
-                        gap: 3,
-                      }}
-                    >
-                      Read Story <ChevronRight size={13} />
-                    </button>
-                  </div>
-
-                  {item.isUserSubmitted && (
-                    <div
-                      style={{
-                        paddingTop: 8,
-                        borderTop: "1px dashed #e2ded6",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "space-between",
-                      }}
-                    >
-                      <span
-                        style={{
-                          fontSize: 9,
-                          color: "#b30d0d",
-                          letterSpacing: "0.1em",
-                          textTransform: "uppercase",
-                          fontWeight: 600,
-                        }}
-                      >
-                        Manage
-                      </span>
-                      <div style={{ display: "flex", gap: 8 }}>
-                        <button
-                          type="button"
-                          onClick={() => setEditingStory({ ...item })}
-                          style={{
-                            background: "#f7f5f2",
-                            border: "1px solid #dcd8d0",
-                            borderRadius: 6,
-                            color: "#222",
-                            padding: "4px 9px",
-                            display: "inline-flex",
-                            alignItems: "center",
-                            gap: 4,
-                            fontSize: 10,
-                            fontWeight: 600,
-                          }}
-                        >
-                          <Edit2 size={11} /> Edit
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDelete(item.id)}
-                          style={{
-                            background: "rgba(179, 13, 13, 0.08)",
-                            border: "1px solid rgba(179, 13, 13, 0.25)",
-                            borderRadius: 6,
-                            color: "#b30d0d",
-                            padding: "4px 9px",
-                            display: "inline-flex",
-                            alignItems: "center",
-                            gap: 4,
-                            fontSize: 10,
-                            fontWeight: 600,
-                          }}
-                        >
-                          <Trash2 size={11} /> Delete
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                </article>
-              );
-            })}
+              Show All Stories
+            </button>
           </div>
         ) : (
-          /* Timeline Story List View */
-          <div style={{ display: "grid", gap: 16 }}>
-            {filteredStories.map((item) => {
-              const isLiked = likedIds.includes(item.id);
-              const isSaved = bookmarkedIds.includes(item.id);
+          <section
+            aria-label="Athlete Stories Grid"
+            className="mt-7 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3"
+          >
+            {filteredStories.map((story) => {
+              const isLiked = likedIds.includes(story.id);
+              const isSaved = bookmarkedIds.includes(story.id);
               return (
                 <article
-                  key={item.id}
-                  className="archive-timeline-card"
-                  style={{
-                    gridTemplateColumns: item.image ? undefined : "minmax(90px, 120px) 1fr",
-                  }}
+                  key={story.id}
+                  onClick={() => openSpotlight(story)}
+                  className="group relative h-[285px] cursor-pointer overflow-hidden rounded-2xl border border-[var(--z-border)] bg-[#121212] shadow-sm transition-all duration-300 hover:-translate-y-1.5 hover:border-[#b30d0d]/70 hover:shadow-[0_18px_36px_-16px_rgba(179,13,13,0.4)]"
                 >
-                  <div style={{ borderRight: "1px solid #eceae4", paddingRight: 16 }}>
-                    <span
-                      style={{
-                        fontFamily: "Anton, Impact, sans-serif",
-                        fontSize: 36,
-                        lineHeight: 1,
-                        color: "#b30d0d",
-                        display: "block",
-                      }}
-                    >
-                      {item.year}
-                    </span>
-                    <span
-                      style={{
-                        fontSize: 9,
-                        letterSpacing: "0.14em",
-                        color: "#6b6660",
-                        textTransform: "uppercase",
-                      }}
-                    >
-                      {item.category}
-                    </span>
-                  </div>
+                  <img
+                    src={story.image || "/athletes/berlin-usain-bolt-of-jamaica-celebrates-winning-the-gold-medal-in-the-mens-100-metres-final.png"}
+                    alt={story.title}
+                    loading="lazy"
+                    className="h-full w-full object-cover opacity-85 transition-transform duration-500 group-hover:scale-105"
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="absolute inset-0 bg-gradient-to-t from-[#090909] via-[#090909]/50 to-black/25"
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="absolute right-0 bottom-0 left-0 h-[3px] origin-left scale-x-0 bg-[#b30d0d] transition-transform duration-300 group-hover:scale-x-100"
+                  />
 
-                  {item.image && (
+                  <div className="absolute top-4 right-4 left-4 flex items-center justify-between">
+                    <span className="rounded-full border border-white/15 bg-black/65 px-3 py-1 text-[11px] font-medium text-[#f2f0eb] backdrop-blur-sm">
+                      {story.category}
+                    </span>
+
                     <div
-                      onClick={() => openReader(item)}
-                      style={{
-                        height: 135,
-                        borderRadius: 10,
-                        overflow: "hidden",
-                        cursor: "pointer",
-                        background: "#f3f1ed",
-                      }}
+                      className="flex items-center gap-1.5"
+                      onClick={(e) => e.stopPropagation()}
                     >
-                      <img
-                        src={item.image}
-                        alt={item.title}
-                        style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
-                      />
-                    </div>
-                  )}
-
-                  <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                    <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "center" }}>
-                      <span style={{ fontSize: 10, letterSpacing: "0.12em", color: "#6b6660", textTransform: "uppercase" }}>
-                        {item.location} · BY {item.author.toUpperCase()} · {item.readTime}
-                      </span>
                       <button
                         type="button"
-                        onClick={() => toggleBookmark(item.id)}
-                        style={{ color: isSaved ? "#b30d0d" : "#888" }}
-                        aria-label={isSaved ? "Remove bookmark" : "Save story"}
+                        onClick={() => toggleLike(story.id)}
+                        aria-label="Like story"
+                        className="flex h-8 w-8 items-center justify-center rounded-full border border-white/10 bg-black/60 text-white backdrop-blur-sm transition-colors hover:border-[#b30d0d]"
                       >
-                        <Bookmark size={14} fill={isSaved ? "currentColor" : "none"} />
+                        <Heart
+                          size={13}
+                          className={isLiked ? "fill-[#b30d0d] text-[#ff4d4d]" : ""}
+                        />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => toggleBookmark(story.id)}
+                        aria-label="Bookmark story"
+                        className="flex h-8 w-8 items-center justify-center rounded-full border border-white/10 bg-black/60 text-white backdrop-blur-sm transition-colors hover:border-[#b30d0d]"
+                      >
+                        <Bookmark
+                          size={13}
+                          className={isSaved ? "fill-[#b30d0d] text-[#ff4d4d]" : ""}
+                        />
                       </button>
                     </div>
+                  </div>
 
-                    <h3
-                      onClick={() => openReader(item)}
-                      style={{
-                        fontFamily: "Anton",
-                        fontSize: 24,
-                        margin: 0,
-                        color: "#111111",
-                        textTransform: "uppercase",
-                        cursor: "pointer",
-                      }}
+                  <div className="absolute right-5 bottom-4 left-5">
+                    <h2
+                      className="text-2xl leading-tight tracking-wide text-white uppercase"
+                      style={{ fontFamily: "Anton, Impact, sans-serif" }}
                     >
-                      {item.title}
-                    </h3>
-
-                    <p style={{ margin: 0, fontSize: 13, color: "#4a4742", lineHeight: 1.55 }}>
-                      {item.pullQuote || item.content.slice(0, 150) + "…"}
-                    </p>
-
-                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 6 }}>
-                      <div style={{ display: "flex", gap: 14 }}>
-                        <button
-                          onClick={() => toggleLike(item.id)}
-                          style={{
-                            display: "inline-flex",
-                            alignItems: "center",
-                            gap: 5,
-                            color: isLiked ? "#b30d0d" : "#6e6a64",
-                            fontSize: 12,
-                          }}
-                        >
-                          <Heart size={14} fill={isLiked ? "currentColor" : "none"} /> {item.likes}
-                        </button>
-                        <button
-                          onClick={() => openReader(item)}
-                          style={{
-                            display: "inline-flex",
-                            alignItems: "center",
-                            gap: 5,
-                            color: "#6e6a64",
-                            fontSize: 12,
-                          }}
-                        >
-                          <MessageCircle size={14} /> {item.comments.length}
-                        </button>
-                      </div>
-                      <button
-                        onClick={() => openReader(item)}
-                        style={{
-                          color: "#b30d0d",
-                          fontSize: 10,
-                          letterSpacing: "0.12em",
-                          fontWeight: 700,
-                          textTransform: "uppercase",
-                          display: "inline-flex",
-                          alignItems: "center",
-                          gap: 4,
-                        }}
-                      >
-                        Read Story <ChevronRight size={13} />
-                      </button>
+                      {story.title}
+                    </h2>
+                    <div className="mt-1.5 flex items-center justify-between text-xs text-[#c8c6c1]">
+                      <span>
+                        By {story.author} • {story.year}
+                      </span>
+                      <span className="inline-flex items-center gap-2.5 text-[11px]">
+                        <span className="inline-flex items-center gap-1">
+                          <Heart size={11} /> {story.likes}
+                        </span>
+                        <span className="inline-flex items-center gap-1">
+                          <MessageCircle size={11} /> {story.comments.length}
+                        </span>
+                      </span>
                     </div>
                   </div>
                 </article>
               );
             })}
-          </div>
+          </section>
         )}
-      </section>
+      </main>
 
-      {/* Interactive Story Reader Modal */}
+      {showBackToTop && (
+        <button
+          type="button"
+          onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+          aria-label="Back to top"
+          className="fixed right-5 bottom-5 z-30 flex h-11 w-11 items-center justify-center rounded-full border border-[var(--z-border)] bg-[var(--z-surface)] text-[var(--z-ink)] shadow-xl transition-colors hover:border-[#b30d0d] hover:bg-[#b30d0d] hover:text-white"
+        >
+          <ArrowUp size={18} />
+        </button>
+      )}
+
+      {spotlightStory && (
+        <SpotlightModal
+          story={spotlightStory}
+          stories={filteredStories}
+          onClose={() => setSpotlightStory(null)}
+          onSelectStory={(s) => setSpotlightStory(s)}
+          onReadFull={openFullReader}
+        />
+      )}
+
       {readingStory && (
         <StoryReaderModal
           story={readingStory}
-          stories={filteredStories.length > 0 ? filteredStories : stories}
+          stories={filteredStories}
           isLiked={likedIds.includes(readingStory.id)}
           isBookmarked={bookmarkedIds.includes(readingStory.id)}
           onClose={() => setReadingStory(null)}
-          onSelectStory={(next) => openReader(next)}
+          onSelectStory={(s) => setReadingStory(s)}
           onToggleLike={toggleLike}
           onToggleBookmark={toggleBookmark}
           onAddComment={handleAddComment}
         />
       )}
 
-      {/* Edit Story Modal */}
-      {editingStory && (
-        <div className="drawer-backdrop" onClick={() => setEditingStory(null)}>
-          <aside
-            className="cart-drawer"
-            style={{ width: "min(520px, 100%)", overflowY: "auto", maxHeight: "100vh" }}
+      {/* Story-First Tell Your Story Modal (No Location, Auto Year, No Pull Quote) */}
+      {submitOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-md"
+          onClick={() => setSubmitOpen(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Tell Your Story"
+        >
+          <div
+            className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-[var(--z-border)] bg-[var(--z-surface)] p-5 sm:p-7 text-[var(--z-ink)] shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="drawer-head">
+            <div className="flex items-center justify-between border-b border-[var(--z-border)] pb-4">
               <div>
-                <p className="eyebrow">POST MANAGEMENT</p>
-                <h3>EDIT YOUR STORY</h3>
-              </div>
-              <button onClick={() => setEditingStory(null)}>
-                <X size={20} />
-              </button>
-            </div>
-
-            <form onSubmit={handleEdit} style={{ display: "grid", gap: 14, marginTop: 20 }}>
-              <div>
-                <label className="eyebrow" style={{ display: "block", marginBottom: 6, color: "#333" }}>
-                  Story Title
-                </label>
-                <input
-                  required
-                  value={editingStory.title}
-                  onChange={(e) =>
-                    setEditingStory({ ...editingStory, title: e.target.value })
-                  }
-                  style={{
-                    width: "100%",
-                    padding: 12,
-                    background: "#fff",
-                    color: "#111",
-                    border: "1px solid #ccc",
-                  }}
-                />
-              </div>
-              <div>
-                <label className="eyebrow" style={{ display: "block", marginBottom: 6, color: "#333" }}>
-                  Category
-                </label>
-                <select
-                  value={editingStory.category}
-                  onChange={(e) =>
-                    setEditingStory({ ...editingStory, category: e.target.value })
-                  }
-                  style={{
-                    width: "100%",
-                    padding: 12,
-                    background: "#fff",
-                    color: "#111",
-                    border: "1px solid #ccc",
-                    marginBottom: 14,
-                  }}
+                <p className="text-[10px] font-bold tracking-[0.2em] text-[#b30d0d] uppercase">
+                  ZOID Archives • {new Date().getFullYear()}
+                </p>
+                <h2
+                  className="text-2xl sm:text-3xl tracking-wide text-[var(--z-ink)] uppercase"
+                  style={{ fontFamily: "Anton, Impact, sans-serif" }}
                 >
-                  {ARCHIVE_CATEGORY_META.filter((c) => c.id !== "ALL").map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.label}
-                    </option>
-                  ))}
-                </select>
-                <label className="eyebrow" style={{ display: "block", marginBottom: 6, color: "#333" }}>
-                  Featured Kit (Optional)
-                </label>
-                <input
-                  value={editingStory.kit || ""}
-                  onChange={(e) =>
-                    setEditingStory({ ...editingStory, kit: e.target.value })
-                  }
-                  style={{
-                    width: "100%",
-                    padding: 12,
-                    background: "#fff",
-                    color: "#111",
-                    border: "1px solid #ccc",
-                  }}
-                />
-              </div>
-              <div>
-                <label className="eyebrow" style={{ display: "block", marginBottom: 6, color: "#333" }}>
-                  Your Story
-                </label>
-                <textarea
-                  required
-                  rows={6}
-                  value={editingStory.content}
-                  onChange={(e) =>
-                    setEditingStory({ ...editingStory, content: e.target.value })
-                  }
-                  style={{
-                    width: "100%",
-                    padding: 12,
-                    background: "#fff",
-                    color: "#111",
-                    border: "1px solid #ccc",
-                    resize: "vertical",
-                  }}
-                />
+                  Tell Your Story
+                </h2>
               </div>
               <button
-                className="pink-button"
-                type="submit"
-                style={{ marginTop: 8, width: "100%", justifyContent: "center" }}
+                type="button"
+                onClick={() => setSubmitOpen(false)}
+                aria-label="Close modal"
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--z-border)] bg-[var(--z-surface-alt)] text-[var(--z-ink)] transition-colors hover:border-[#b30d0d] hover:text-[#b30d0d]"
               >
-                Save Changes <Send size={16} />
-              </button>
-            </form>
-          </aside>
-        </div>
-      )}
-
-      {/* Submit Story Form */}
-      {submitOpen && (
-        <div className="drawer-backdrop" onClick={() => setSubmitOpen(false)}>
-          <aside
-            className="cart-drawer"
-            style={{ width: "min(580px, 100%)", overflow: "auto", maxHeight: "100vh" }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div
-              style={{
-                background: "var(--pink)",
-                margin: "-35px -30px 0",
-                padding: "28px 30px 22px",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-              }}
-            >
-              <div>
-                <p
-                  style={{
-                    color: "rgba(255,255,255,0.75)",
-                    fontSize: 9,
-                    letterSpacing: "0.2em",
-                    margin: "0 0 4px",
-                  }}
-                >
-                  ZOID ARCHIVES
-                </p>
-                <h3
-                  style={{
-                    color: "#fff",
-                    fontFamily: "Anton",
-                    fontWeight: 400,
-                    fontSize: 28,
-                    margin: 0,
-                  }}
-                >
-                  TELL YOUR STORY
-                </h3>
-              </div>
-              <button onClick={() => setSubmitOpen(false)} style={{ color: "#fff" }}>
-                <X size={22} />
+                <X size={16} />
               </button>
             </div>
 
-            <p style={{ color: "#666", fontSize: 13, lineHeight: 1.6, margin: "24px 0 20px" }}>
-              Every jersey carries a memory. Share yours with the ZOID community —
-              from Lagos pitches to European stadiums.
-            </p>
-
-            <form onSubmit={handleSubmit} style={{ display: "grid", gap: 16 }}>
+            <form onSubmit={handleSubmitStory} className="mt-5 space-y-5">
+              {/* Prominent Story Title */}
               <div>
-                <label className="eyebrow" style={{ display: "block", marginBottom: 6, color: "#333" }}>
-                  Story Title *
-                </label>
                 <input
+                  type="text"
                   required
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  placeholder="e.g. My First World Cup Jersey"
-                  style={{
-                    width: "100%",
-                    padding: 12,
-                    background: "#fff",
-                    color: "#111",
-                    border: "1px solid #ccc",
-                    fontSize: 13,
-                  }}
+                  placeholder="Give your story a bold headline..."
+                  className="w-full border-b border-[var(--z-border)] bg-transparent pb-2.5 text-xl sm:text-2xl font-bold text-[var(--z-ink)] placeholder:text-[var(--z-muted)]/60 focus:border-[#b30d0d] focus:outline-none"
                 />
               </div>
 
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-                <div>
-                  <label className="eyebrow" style={{ display: "block", marginBottom: 6, color: "#333" }}>
-                    Your Name *
-                  </label>
-                  <input
-                    required
-                    value={author}
-                    onChange={(e) => setAuthor(e.target.value)}
-                    placeholder="e.g. Tunde O."
-                    style={{
-                      width: "100%",
-                      padding: 12,
-                      background: "#fff",
-                      color: "#111",
-                      border: "1px solid #ccc",
-                      fontSize: 13,
-                    }}
-                  />
-                </div>
-                <div>
-                  <label className="eyebrow" style={{ display: "block", marginBottom: 6, color: "#333" }}>
-                    Location
-                  </label>
-                  <input
-                    value={location}
-                    onChange={(e) => setLocation(e.target.value)}
-                    placeholder="e.g. Lagos, Nigeria"
-                    style={{
-                      width: "100%",
-                      padding: 12,
-                      background: "#fff",
-                      color: "#111",
-                      border: "1px solid #ccc",
-                      fontSize: 13,
-                    }}
-                  />
-                </div>
-              </div>
-
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-                <div>
-                  <label className="eyebrow" style={{ display: "block", marginBottom: 6, color: "#333" }}>
-                    Year
-                  </label>
-                  <input
-                    value={year}
-                    onChange={(e) => setYear(e.target.value)}
-                    placeholder="2026"
-                    style={{
-                      width: "100%",
-                      padding: 12,
-                      background: "#fff",
-                      color: "#111",
-                      border: "1px solid #ccc",
-                      fontSize: 13,
-                    }}
-                  />
-                </div>
-                <div>
-                  <label className="eyebrow" style={{ display: "block", marginBottom: 6, color: "#333" }}>
-                    Category
-                  </label>
-                  <select
-                    value={category}
-                    onChange={(e) => setCategory(e.target.value)}
-                    style={{
-                      width: "100%",
-                      padding: 12,
-                      background: "#fff",
-                      color: "#111",
-                      border: "1px solid #ccc",
-                      fontSize: 13,
-                    }}
-                  >
-                    {ARCHIVE_CATEGORY_META.filter((c) => c.id !== "ALL").map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div>
-                <label className="eyebrow" style={{ display: "block", marginBottom: 6, color: "#333" }}>
-                  Featured Kit (Optional)
-                </label>
+              {/* Compact Author & Category Pills */}
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:items-center">
                 <input
-                  value={kit}
-                  onChange={(e) => setKit(e.target.value)}
-                  placeholder="e.g. Brazil 1998 Home"
-                  style={{
-                    width: "100%",
-                    padding: 12,
-                    background: "#fff",
-                    color: "#111",
-                    border: "1px solid #ccc",
-                    fontSize: 13,
-                  }}
+                  type="text"
+                  required
+                  value={author}
+                  onChange={(e) => setAuthor(e.target.value)}
+                  placeholder="Author name *"
+                  className="h-10 w-full rounded-xl border border-[var(--z-border)] bg-[var(--z-surface-alt)] px-3.5 text-sm text-[var(--z-ink)] placeholder:text-[var(--z-muted)] focus:border-[#b30d0d] focus:outline-none"
                 />
-              </div>
-
-              <div>
-                <label className="eyebrow" style={{ display: "block", marginBottom: 8, color: "#333" }}>
-                  Choose Cover Kit Visual (Optional)
-                </label>
-                <div
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns: "repeat(4, 1fr)",
-                    gap: 8,
-                  }}
-                >
-                  <button
-                    type="button"
-                    onClick={() => setCoverImage("")}
-                    style={{
-                      padding: 6,
-                      border: coverImage === "" ? "2px solid var(--pink)" : "1px solid #ccc",
-                      height: 62,
-                      background: "#faf8f5",
-                      color: "#333",
-                      fontSize: 9,
-                      fontWeight: 700,
-                      letterSpacing: "0.08em",
-                      textTransform: "uppercase",
-                      display: "grid",
-                      placeItems: "center",
-                      textAlign: "center",
-                    }}
-                    title="Text Only (No Picture)"
-                  >
-                    Text Only
-                  </button>
-                  {COVER_PRESETS.map((preset) => {
-                    const selected = coverImage === preset.url;
-                    return (
-                      <button
-                        key={preset.url}
-                        type="button"
-                        onClick={() => setCoverImage(preset.url)}
-                        style={{
-                          padding: 0,
-                          border: selected
-                            ? "2px solid var(--pink)"
-                            : "1px solid #ccc",
-                          overflow: "hidden",
-                          position: "relative",
-                          height: 62,
-                          background: "#111",
-                        }}
-                        title={preset.label}
-                      >
-                        <img
-                          src={preset.url}
-                          alt={preset.label}
-                          style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
-                        />
-                      </button>
-                    );
-                  })}
+                <div className="flex flex-wrap gap-1.5">
+                  {["ZOID SPORTS", "ZOID TRACK", "ZOID COURT"].map((cat) => (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => setCategory(cat)}
+                      className={`rounded-full px-3 py-1.5 text-[10px] font-bold tracking-wider uppercase transition-all ${
+                        category === cat
+                          ? "bg-[#b30d0d] text-white shadow-sm"
+                          : "border border-[var(--z-border)] bg-[var(--z-surface-alt)] text-[var(--z-muted)] hover:text-[var(--z-ink)]"
+                      }`}
+                    >
+                      {cat.replace("ZOID ", "")}
+                    </button>
+                  ))}
                 </div>
               </div>
 
+              {/* Primary Focus: Spacious Story Editor */}
               <div>
-                <label className="eyebrow" style={{ display: "block", marginBottom: 6, color: "#333" }}>
-                  Highlight Quote (Optional)
-                </label>
-                <input
-                  value={pullQuote}
-                  onChange={(e) => setPullQuote(e.target.value)}
-                  placeholder="One memorable line from your story…"
-                  style={{
-                    width: "100%",
-                    padding: 12,
-                    background: "#fff",
-                    color: "#111",
-                    border: "1px solid #ccc",
-                    fontSize: 13,
-                  }}
-                />
-              </div>
-
-              <div>
-                <label className="eyebrow" style={{ display: "block", marginBottom: 6, color: "#333" }}>
-                  Your Story *
-                </label>
+                <div className="mb-1.5 flex items-center justify-between text-xs text-[var(--z-muted)]">
+                  <label className="font-semibold text-[var(--z-ink)]">
+                    Your Story *
+                  </label>
+                  <span>
+                    {wordCount} words • {estimateReadTime(content || "a")}
+                  </span>
+                </div>
                 <textarea
                   required
-                  rows={6}
+                  rows={8}
                   value={content}
                   onChange={(e) => setContent(e.target.value)}
-                  placeholder="Share what this kit or moment meant to you — the pitch, the person, the feeling…"
-                  style={{
-                    width: "100%",
-                    padding: 12,
-                    background: "#fff",
-                    color: "#111",
-                    border: "1px solid #ccc",
-                    resize: "vertical",
-                    fontSize: 13,
-                  }}
+                  placeholder="Write your athletic journey, race-day memory, training breakthrough, or kit story..."
+                  className="min-h-[200px] w-full rounded-xl border border-[var(--z-border)] bg-[var(--z-surface-alt)]/60 p-4 text-sm leading-relaxed text-[var(--z-ink)] placeholder:text-[var(--z-muted)] focus:border-[#b30d0d] focus:bg-[var(--z-surface)] focus:outline-none"
                 />
+              </div>
+
+              {/* Compact Cover Picker */}
+              <div>
+                <p className="mb-2 text-xs font-medium text-[var(--z-muted)]">
+                  Select a Cover Image
+                </p>
+                <div className="grid grid-cols-4 gap-2.5">
+                  {COVER_PRESETS.slice(0, 4).map((preset) => (
+                    <button
+                      key={preset.url}
+                      type="button"
+                      onClick={() => setCoverImage(preset.url)}
+                      className={`overflow-hidden rounded-xl border transition-all ${
+                        coverImage === preset.url
+                          ? "border-[#b30d0d] ring-2 ring-[#b30d0d]/40"
+                          : "border-[var(--z-border)] opacity-75 hover:opacity-100"
+                      }`}
+                    >
+                      <img
+                        src={preset.url}
+                        alt={preset.label}
+                        className="h-14 w-full object-cover"
+                      />
+                    </button>
+                  ))}
+                </div>
               </div>
 
               <button
-                className="pink-button"
                 type="submit"
-                style={{ marginTop: 10, width: "100%", justifyContent: "center", minHeight: 50 }}
+                className="flex w-full items-center justify-center gap-2 rounded-full bg-[#b30d0d] py-3 text-xs font-bold tracking-wider text-white uppercase shadow-lg shadow-[#b30d0d]/25 transition-all hover:bg-[#c81010] active:scale-[0.98]"
               >
-                Submit to ZOID Archives <Send size={16} />
+                <Plus size={15} />
+                <span>Publish Story</span>
               </button>
             </form>
-          </aside>
+          </div>
         </div>
       )}
-
-      {/* Floating Back-to-Top Pill for Easy Navigation */}
-      {showBackToTop && (
-        <button
-          type="button"
-          className="archive-back-top"
-          onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-          aria-label="Back to top"
-        >
-          <ArrowUp size={13} /> Top
-        </button>
-      )}
-
-      {/* Footer */}
-      <footer className="footer">
-        <div className="footer-topline">
-          <span>ZOID / LAGOS</span>
-          <span>KEEP IT GOING</span>
-        </div>
-        <div className="footer-core">
-          <Link className="footer-wordmark" href="/">
-            <img src={MARK} alt="" />
-            <span>ZOID</span>
-          </Link>
-          <p>Archive-led sportswear from Lagos</p>
-          <button
-            type="button"
-            className="footer-cta"
-            onClick={() => setSubmitOpen(true)}
-          >
-            Tell Your Story <ArrowDownRight size={16} />
-          </button>
-        </div>
-        <div className="footer-bottom">
-          <span>© ZOID / 2026</span>
-          <span>Lagos — Nigeria</span>
-          <span>
-            Hotline:{" "}
-            <a
-              href="tel:09020711737"
-              style={{ color: "var(--pink)", fontWeight: 700, textDecoration: "none" }}
-            >
-              09020711737
-            </a>
-          </span>
-        </div>
-      </footer>
-    </main>
+    </div>
   );
 }

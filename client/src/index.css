@@ -2524,3 +2524,39 @@ html, body { overflow-x: hidden !important; max-width: 100% !important; }
   background: var(--pink);
   transform: translateY(-2px);
 }
+
+/* ZOID Adaptive Theme Tokens (Light Mode Default + Dark Mode) */
+:root {
+  --z-bg: #f6f5f1;
+  --z-surface: #ffffff;
+  --z-surface-alt: #efede8;
+  --z-ink: #111111;
+  --z-muted: #66645e;
+  --z-border: rgba(17, 17, 17, 0.11);
+  --z-nav: rgba(255, 255, 255, 0.9);
+  --z-stripe: rgba(17, 17, 17, 0.014);
+}
+
+.dark {
+  --z-bg: #090909;
+  --z-surface: #121212;
+  --z-surface-alt: #1a1a1a;
+  --z-ink: #f2f0eb;
+  --z-muted: #9a9994;
+  --z-border: rgba(255, 255, 255, 0.11);
+  --z-nav: rgba(9, 9, 9, 0.9);
+  --z-stripe: rgba(255, 255, 255, 0.008);
+}
+
+body {
+  background: var(--z-bg);
+  color: var(--z-ink);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

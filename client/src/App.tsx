@@ -6,9 +6,15 @@ import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { ShopProvider } from "./contexts/ShopContext";
 import { AuthProvider } from "./contexts/AuthContext";
+import AuthModal from "./components/AuthModal";
+import GlobalSearchModal from "./components/GlobalSearchModal";
+import SavedDrawer from "./components/SavedDrawer";
+import Community from "./pages/Community";
 import Archives from "./pages/Archives";
+import Events from "./pages/Events";
+import Connect from "./pages/Connect";
+import Auth from "./pages/Auth";
 
-// Disable browser auto scroll restoration so route transitions always start at top (0, 0)
 if (typeof window !== "undefined" && "scrollRestoration" in window.history) {
   window.history.scrollRestoration = "manual";
 }
@@ -39,10 +45,15 @@ function Router() {
     <>
       <ScrollToTop />
       <Switch location={location}>
-        <Route path={"/"} component={Archives} />
+        <Route path={"/"} component={Community} />
+        <Route path={"/community"} component={Community} />
         <Route path={"/archives"} component={Archives} />
-        {/* Fallback to Archives so every route shows only the ZOID Archives page */}
-        <Route component={Archives} />
+        <Route path={"/events"} component={Events} />
+        <Route path={"/connect"} component={Connect} />
+        <Route path={"/auth"} component={Auth} />
+        <Route path={"/login"} component={Auth} />
+        <Route path={"/signup"} component={Auth} />
+        <Route component={Community} />
       </Switch>
     </>
   );
@@ -51,12 +62,15 @@ function Router() {
 function App() {
   return (
     <ErrorBoundary>
-      <ThemeProvider defaultTheme="dark">
+      <ThemeProvider defaultTheme="light" switchable>
         <TooltipProvider>
           <Toaster />
           <AuthProvider>
             <ShopProvider>
               <Router />
+              <AuthModal />
+              <GlobalSearchModal />
+              <SavedDrawer />
             </ShopProvider>
           </AuthProvider>
         </TooltipProvider>
