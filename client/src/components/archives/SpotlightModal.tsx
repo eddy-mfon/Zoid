@@ -125,10 +125,10 @@ export default function SpotlightModal({
             <button
               type="button"
               onClick={() => onReadFull(story)}
-              className="inline-flex items-center gap-2 rounded-full bg-[#b30d0d] px-5 py-2.5 text-xs font-bold tracking-wider text-white uppercase shadow-lg shadow-[#b30d0d]/25 transition-all hover:bg-[#c81010]"
+              className="inline-flex items-center gap-1 rounded-full bg-[#b30d0d] px-3.5 py-1.5 text-[10.5px] font-bold tracking-wider text-white uppercase shadow-md transition-colors hover:bg-[#c81010] active:scale-95"
             >
               <span>Read Full Story</span>
-              <ChevronRight size={14} />
+              <ChevronRight size={12} />
             </button>
 
             <div className="flex items-center gap-2 text-xs text-[#9a9994]">

@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import Navbar from "@/components/Navbar";
+import AppSidebar from "@/components/AppSidebar";
 import SpotlightModal from "@/components/archives/SpotlightModal";
 import StoryReaderModal from "@/components/archives/StoryReaderModal";
 import {
@@ -103,10 +104,10 @@ function CustomDropdown<T extends string>({
         aria-label={ariaLabel}
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className={`flex h-10 items-center justify-between gap-2.5 rounded-xl border px-3.5 text-xs font-semibold transition-all duration-200 ${
+        className={`flex h-8 items-center justify-between gap-2 rounded-xl border px-2.5 text-[11px] font-semibold transition-colors duration-150 ${
           open
-            ? "border-[#b30d0d] bg-[var(--z-surface)] text-[var(--z-ink)] shadow-sm"
-            : "border-[var(--z-border)] bg-[var(--z-surface)] text-[var(--z-ink)] hover:border-[#b30d0d]/50"
+            ? "border-[var(--z-red)] bg-[var(--z-surface)] text-[var(--z-ink)] shadow-sm"
+            : "border-[var(--z-border)] bg-[var(--z-surface)] text-[var(--z-ink)] hover:border-[var(--z-red-border)]"
         }`}
       >
         <span>{currentLabel}</span>
@@ -160,6 +161,7 @@ export default function Archives() {
   );
 
   const [activeCategory, setActiveCategory] = useState<string>("ALL");
+  const [filterPulseKey, setFilterPulseKey] = useState(0);
   const [searchQuery, setSearchQuery] = useState("");
   const [sortMode, setSortMode] = useState<SortMode>("newest");
   const [savedOnly, setSavedOnly] = useState(false);
@@ -354,38 +356,42 @@ export default function Archives() {
         className="pointer-events-none fixed inset-0 z-0"
         style={{
           backgroundImage:
-            "radial-gradient(ellipse 65% 45% at 88% 0%, rgba(179,13,13,0.10), transparent 65%), radial-gradient(ellipse 40% 35% at 8% 12%, rgba(179,13,13,0.05), transparent 60%), repeating-linear-gradient(135deg, var(--z-stripe) 0px, var(--z-stripe) 1px, transparent 1px, transparent 32px)",
+            "radial-gradient(ellipse 65% 45% at 88% 0%, rgba(179,13,13,0.14), transparent 65%), radial-gradient(ellipse 40% 35% at 8% 12%, rgba(179,13,13,0.08), transparent 60%), repeating-linear-gradient(135deg, var(--z-stripe) 0px, var(--z-stripe) 1px, transparent 1px, transparent 32px)",
         }}
       />
 
       <Navbar />
 
-      <main className="relative z-10 mx-auto max-w-[1440px] px-4 pt-24 pb-24 md:pb-20 sm:px-6 lg:px-10">
+      <main className="relative z-10 mx-auto max-w-[1440px] px-3.5 pt-[64px] pb-20 md:pt-20 md:pb-16 sm:px-6 lg:px-6">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[225px_minmax(0,1fr)] lg:gap-10">
+          <AppSidebar activeItem="Archives" />
+
+          <div className="min-w-0">
         {/* Hero Header */}
-        <header className="flex flex-col justify-between gap-6 border-b border-[var(--z-border)] pb-8 lg:flex-row lg:items-end">
-          <div className="max-w-xl">
-            <p className="flex items-center gap-2 text-[11px] font-bold tracking-[0.22em] text-[#b30d0d] uppercase">
-              <span className="h-2 w-2 animate-pulse rounded-full bg-[#b30d0d]" />
+        <header className="flex flex-col justify-between gap-5 border-b border-[var(--z-border)] pb-5 lg:flex-row lg:items-end lg:pb-7">
+          <div className="max-w-xl border-l-3 border-[var(--z-red)] pl-3.5 sm:pl-4">
+            <p className="flex items-center gap-2 text-[10px] font-bold tracking-[0.2em] text-[var(--z-red)] uppercase">
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[var(--z-red)]" />
               <span>The Archives</span>
             </p>
             <h1
-              className="mt-2 text-4xl sm:text-5xl lg:text-6xl leading-[0.95] tracking-tight text-[var(--z-ink)] uppercase"
+              className="mt-1.5 text-2xl sm:text-4xl leading-[1.02] tracking-[0.02em] text-[var(--z-ink)] uppercase"
               style={{ fontFamily: "Anton, Impact, sans-serif" }}
             >
               Athlete Stories
             </h1>
-            <p className="mt-3 text-sm leading-relaxed text-[var(--z-muted)]">
+            <p className="mt-2 text-[13px] sm:text-sm leading-relaxed text-[var(--z-muted)]">
               A growing collection of athlete stories, personal journeys,
               experiences, challenges and achievements.
             </p>
-            <div className="mt-5 flex flex-wrap items-center gap-3">
+            <div className="mt-3.5 flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={() => setSubmitOpen(true)}
-                className="group inline-flex items-center gap-2 rounded-full bg-[#b30d0d] px-5 py-2.5 text-xs font-bold tracking-wider text-white uppercase shadow-md shadow-[#b30d0d]/25 transition-all duration-200 hover:bg-[#c81010] hover:shadow-[0_0_24px_rgba(179,13,13,0.4)] active:scale-[0.97]"
+                className="group zoid-underline-hover inline-flex items-center gap-1.5 rounded-full border border-[var(--z-red)] bg-[var(--z-red)] px-3.5 py-1.5 text-[10.5px] font-bold tracking-wider text-white uppercase shadow-sm transition-colors duration-150 hover:bg-[var(--z-red-hover)] active:scale-95"
               >
                 <Plus
-                  size={14}
+                  size={12}
                   className="transition-transform duration-200 group-hover:rotate-90"
                 />
                 <span>Tell Your Story</span>
@@ -394,66 +400,88 @@ export default function Archives() {
           </div>
 
           {/* Right Controls: Search + Custom Dropdowns + Saved Filter */}
-          <div className="flex flex-wrap items-center gap-2.5">
-            <div className="relative w-full sm:w-52">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative w-full sm:w-48">
               <Search
-                size={14}
-                className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-[var(--z-muted)]"
+                size={13}
+                className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-[var(--z-muted)]"
               />
               <input
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search stories..."
-                className="h-10 w-full rounded-xl border border-[var(--z-border)] bg-[var(--z-surface)] pr-3 pl-9 text-xs text-[var(--z-ink)] placeholder:text-[var(--z-muted)] focus:border-[#b30d0d] focus:outline-none"
+                className="h-8 w-full rounded-xl border border-[var(--z-border)] bg-[var(--z-surface)] pr-7 pl-8 text-[11px] text-[var(--z-ink)] placeholder:text-[var(--z-muted)] focus:border-[var(--z-red)] focus:outline-none"
               />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery("")}
+                  aria-label="Clear story search"
+                  className="absolute top-1/2 right-2 -translate-y-1/2 text-[var(--z-muted)] hover:text-[var(--z-red)]"
+                >
+                  <X size={12} />
+                </button>
+              )}
             </div>
 
             <CustomDropdown
               ariaLabel="Filter stories by category"
               value={activeCategory}
               options={categoryDropdownOptions}
-              onChange={setActiveCategory}
+              onChange={(val) => {
+                setActiveCategory(val);
+                setFilterPulseKey((k) => k + 1);
+              }}
             />
 
             <CustomDropdown
               ariaLabel="Sort stories"
               value={sortMode}
               options={SORT_OPTIONS}
-              onChange={setSortMode}
+              onChange={(val) => {
+                setSortMode(val);
+                setFilterPulseKey((k) => k + 1);
+              }}
             />
 
             <button
               type="button"
-              onClick={() => setSavedOnly((v) => !v)}
-              className={`inline-flex h-10 items-center gap-1.5 rounded-xl border px-3.5 text-xs font-semibold transition-all duration-200 active:scale-95 ${
+              onClick={() => {
+                setSavedOnly((v) => !v);
+                setFilterPulseKey((k) => k + 1);
+              }}
+              className={`inline-flex h-8 items-center gap-1.5 rounded-xl border px-2.5 text-[11px] font-semibold transition-colors duration-150 active:scale-90 ${
                 savedOnly
-                  ? "border-[#b30d0d] bg-[#b30d0d] text-white shadow-sm"
-                  : "border-[var(--z-border)] bg-[var(--z-surface)] text-[var(--z-ink)] hover:border-[#b30d0d]/50"
+                  ? "zoid-filter-active border-[var(--z-red)] bg-[var(--z-red)] text-white shadow-sm"
+                  : "border-[var(--z-border)] bg-[var(--z-surface)] text-[var(--z-ink)] hover:border-[var(--z-red-border)]"
               }`}
             >
               <Bookmark
-                size={13}
-                className={savedOnly ? "fill-white text-white" : "text-[#b30d0d]"}
+                size={12}
+                className={savedOnly ? "fill-white text-white" : "text-[var(--z-red)]"}
               />
               <span>Saved ({bookmarkedIds.length})</span>
             </button>
           </div>
         </header>
 
-        {/* Category Quick Pills with hover & select animations */}
-        <div className="mt-5 flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+        {/* Category Quick Pills with visible click animation */}
+        <div className="mt-4 flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
           {ARCHIVE_CATEGORY_META.map((meta) => {
             const active = activeCategory === meta.id;
             return (
               <button
-                key={meta.id}
+                key={`${meta.id}-${active ? filterPulseKey : "idle"}`}
                 type="button"
-                onClick={() => setActiveCategory(meta.id)}
-                className={`shrink-0 rounded-full border px-4 py-1.5 text-[11px] font-bold tracking-wider uppercase transition-all duration-200 active:scale-95 ${
+                onClick={() => {
+                  setActiveCategory(meta.id);
+                  setFilterPulseKey((k) => k + 1);
+                }}
+                className={`shrink-0 rounded-full border px-2.5 py-1 text-[10.5px] font-bold tracking-wider uppercase transition-all duration-150 active:scale-90 ${
                   active
-                    ? "scale-[1.03] border-[#b30d0d] bg-[#b30d0d] text-white shadow-md shadow-[#b30d0d]/25"
-                    : "border-[var(--z-border)] bg-[var(--z-surface)] text-[var(--z-muted)] hover:-translate-y-0.5 hover:border-[#b30d0d]/60 hover:text-[var(--z-ink)]"
+                    ? "zoid-filter-active border-[var(--z-red)] bg-[var(--z-red)] text-white shadow-sm"
+                    : "border-[var(--z-border)] bg-[var(--z-surface)] text-[var(--z-muted)] hover:border-[var(--z-red-border)] hover:text-[var(--z-ink)]"
                 }`}
               >
                 {meta.label}
@@ -492,7 +520,7 @@ export default function Archives() {
                 <article
                   key={story.id}
                   onClick={() => openSpotlight(story)}
-                  className="group relative h-[285px] cursor-pointer overflow-hidden rounded-2xl border border-[var(--z-border)] bg-[#121212] shadow-sm transition-all duration-300 hover:-translate-y-1.5 hover:border-[#b30d0d]/70 hover:shadow-[0_18px_36px_-16px_rgba(179,13,13,0.4)]"
+                  className="group relative h-[235px] sm:h-[275px] cursor-pointer overflow-hidden rounded-2xl border border-[var(--z-border)] bg-[#141416] shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-[var(--z-red)] hover:shadow-[0_14px_30px_-14px_rgba(179,13,13,0.38)]"
                 >
                   <img
                     src={story.image || "/athletes/berlin-usain-bolt-of-jamaica-celebrates-winning-the-gold-medal-in-the-mens-100-metres-final.png"}
@@ -509,8 +537,8 @@ export default function Archives() {
                     className="absolute right-0 bottom-0 left-0 h-[3px] origin-left scale-x-0 bg-[#b30d0d] transition-transform duration-300 group-hover:scale-x-100"
                   />
 
-                  <div className="absolute top-4 right-4 left-4 flex items-center justify-between">
-                    <span className="rounded-full border border-white/15 bg-black/65 px-3 py-1 text-[11px] font-medium text-[#f2f0eb] backdrop-blur-sm">
+                  <div className="absolute top-3.5 right-3.5 left-3.5 flex items-center justify-between">
+                    <span className="rounded-full border border-[var(--z-red-border)] bg-[#b30d0d]/85 px-2.5 py-0.5 text-[10px] font-bold tracking-wider text-white uppercase backdrop-blur-sm">
                       {story.category}
                     </span>
 
@@ -569,6 +597,8 @@ export default function Archives() {
             })}
           </section>
         )}
+          </div>
+        </div>
       </main>
 
       {showBackToTop && (
@@ -576,9 +606,9 @@ export default function Archives() {
           type="button"
           onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
           aria-label="Back to top"
-          className="fixed right-5 bottom-5 z-30 flex h-11 w-11 items-center justify-center rounded-full border border-[var(--z-border)] bg-[var(--z-surface)] text-[var(--z-ink)] shadow-xl transition-colors hover:border-[#b30d0d] hover:bg-[#b30d0d] hover:text-white"
+          className="fixed right-4 bottom-20 md:bottom-6 z-30 flex h-9 w-9 items-center justify-center rounded-full border border-[var(--z-red-border)] bg-[var(--z-surface)] text-[var(--z-ink)] shadow-lg transition-colors hover:border-[var(--z-red)] hover:bg-[var(--z-red)] hover:text-white active:scale-95"
         >
-          <ArrowUp size={18} />
+          <ArrowUp size={16} />
         </button>
       )}
 
@@ -731,9 +761,9 @@ export default function Archives() {
 
               <button
                 type="submit"
-                className="flex w-full items-center justify-center gap-2 rounded-full bg-[#b30d0d] py-3 text-xs font-bold tracking-wider text-white uppercase shadow-lg shadow-[#b30d0d]/25 transition-all hover:bg-[#c81010] active:scale-[0.98]"
+                className="flex w-full items-center justify-center gap-2 rounded-full bg-[var(--z-red)] py-2.5 text-xs font-bold tracking-wider text-white uppercase shadow-md transition-colors hover:bg-[var(--z-red-hover)] active:scale-[0.98]"
               >
-                <Plus size={15} />
+                <Plus size={14} />
                 <span>Publish Story</span>
               </button>
             </form>

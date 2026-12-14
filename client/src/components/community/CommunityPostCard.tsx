@@ -84,7 +84,7 @@ export default function CommunityPostCard({
   };
 
   return (
-    <article className="group rounded-xl border border-[var(--z-border)] bg-[var(--z-surface)] p-4 sm:p-5 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-[#b30d0d]/45 hover:shadow-[0_12px_28px_-14px_rgba(179,13,13,0.25)]">
+    <article className="group rounded-xl border border-[var(--z-border)] bg-[var(--z-surface)] p-4 sm:p-5 shadow-sm transition-all duration-200 hover:border-[var(--z-red-border)]">
       {/* Header */}
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-3">

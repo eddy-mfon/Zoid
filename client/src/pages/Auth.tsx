@@ -73,7 +73,7 @@ export default function Auth() {
       className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden px-4 py-12 text-[#111111]"
       style={{
         background:
-          "linear-gradient(135deg, #ffffff 0%, #fff4f4 42%, #f4c6c6 72%, #b30d0d 100%)",
+          "radial-gradient(circle at 8% 8%, rgba(179,13,13,0.48) 0%, transparent 46%), radial-gradient(circle at 92% 92%, rgba(179,13,13,0.88) 0%, transparent 56%), linear-gradient(135deg, #f9d8d8 0%, #ffffff 48%, #f4c6c6 100%)",
       }}
     >
       {/* Watermarked ZOID Logo in Red-White Gradient Background */}
@@ -84,7 +84,7 @@ export default function Auth() {
         <img
           src="/zoid-logo.svg"
           alt=""
-          className="h-[460px] w-[460px] sm:h-[620px] sm:w-[620px] object-contain opacity-[0.07] select-none"
+          className="h-[460px] w-[460px] sm:h-[640px] sm:w-[640px] object-contain opacity-[0.15] drop-shadow-[0_0_40px_rgba(179,13,13,0.22)] select-none"
         />
       </div>
 
@@ -110,14 +110,14 @@ export default function Auth() {
         </div>
 
         {/* Heading */}
-        <div className="mt-5 text-center">
+        <div className="mt-4 text-center">
           <h1
-            className="text-2xl sm:text-3xl tracking-wide text-[#111111] uppercase"
+            className="text-xl sm:text-2xl tracking-wide text-[#111111] uppercase"
             style={{ fontFamily: "Anton, Impact, sans-serif" }}
           >
             {mode === "login" ? "Yooo, welcome back!" : "Join the Community"}
           </h1>
-          <p className="mt-1.5 text-xs text-[#66645e]">
+          <p className="mt-1 text-xs text-[#66645e]">
             {mode === "login" ? "First time here? " : "Already a member? "}
             <button
               type="button"
@@ -130,7 +130,7 @@ export default function Auth() {
         </div>
 
         {/* Two Forms (Sign In / Create Account) */}
-        <form onSubmit={handleSubmit} className="mt-6 space-y-3">
+        <form onSubmit={handleSubmit} className="mt-5 space-y-2.5">
           {mode === "signup" && (
             <input
               type="text"
@@ -138,7 +138,7 @@ export default function Auth() {
               onChange={(e) => setName(e.target.value)}
               placeholder="Your full name"
               required
-              className="h-11 w-full rounded-xl border border-black/10 bg-[#f6f5f1] px-4 text-sm text-[#111111] placeholder:text-[#7c7b77] transition-colors focus:border-[#b30d0d] focus:bg-white focus:outline-none"
+              className="h-9.5 w-full rounded-xl border border-black/10 bg-[#f6f5f1] px-3.5 text-[13px] text-[#111111] placeholder:text-[#7c7b77] transition-colors focus:border-[#b30d0d] focus:bg-white focus:outline-none"
             />
           )}
 
@@ -148,7 +148,7 @@ export default function Auth() {
             onChange={(e) => setEmail(e.target.value)}
             placeholder="Your email"
             required
-            className="h-11 w-full rounded-xl border border-black/10 bg-[#f6f5f1] px-4 text-sm text-[#111111] placeholder:text-[#7c7b77] transition-colors focus:border-[#b30d0d] focus:bg-white focus:outline-none"
+            className="h-9.5 w-full rounded-xl border border-black/10 bg-[#f6f5f1] px-3.5 text-[13px] text-[#111111] placeholder:text-[#7c7b77] transition-colors focus:border-[#b30d0d] focus:bg-white focus:outline-none"
           />
 
           <input
@@ -157,19 +157,19 @@ export default function Auth() {
             onChange={(e) => setPassword(e.target.value)}
             placeholder="••••••••"
             required
-            className="h-11 w-full rounded-xl border border-black/10 bg-[#f6f5f1] px-4 text-sm text-[#111111] placeholder:text-[#7c7b77] transition-colors focus:border-[#b30d0d] focus:bg-white focus:outline-none"
+            className="h-9.5 w-full rounded-xl border border-black/10 bg-[#f6f5f1] px-3.5 text-[13px] text-[#111111] placeholder:text-[#7c7b77] transition-colors focus:border-[#b30d0d] focus:bg-white focus:outline-none"
           />
 
           <button
             type="submit"
-            className="h-11 w-full rounded-xl bg-[#b30d0d] text-xs font-bold tracking-wider text-white uppercase shadow-md shadow-[#b30d0d]/25 transition-all hover:bg-[#c81010] active:scale-[0.98]"
+            className="h-9.5 w-full rounded-xl bg-[#b30d0d] text-[11px] font-bold tracking-wider text-white uppercase shadow-sm transition-colors hover:bg-[#c81010] active:scale-[0.98]"
           >
             {mode === "login" ? "Sign in" : "Create account"}
           </button>
         </form>
 
         {/* Divider */}
-        <div className="my-5 flex items-center gap-3">
+        <div className="my-4 flex items-center gap-3">
           <span className="h-px flex-1 bg-black/10" />
           <span className="text-[11px] text-[#66645e]">or continue with</span>
           <span className="h-px flex-1 bg-black/10" />
@@ -180,7 +180,7 @@ export default function Auth() {
           <button
             type="button"
             onClick={() => handleProviderAuth("Google")}
-            className="flex h-11 items-center justify-center gap-2 rounded-xl border border-black/12 bg-[#f8f7f4] text-xs font-semibold text-[#111111] transition-colors hover:border-[#b30d0d]/50 hover:bg-white"
+            className="flex h-9.5 items-center justify-center gap-2 rounded-xl border border-black/12 bg-[#f8f7f4] text-xs font-semibold text-[#111111] transition-colors hover:border-[#b30d0d]/50 hover:bg-white"
           >
             <GoogleIcon />
             <span>Google</span>
@@ -188,7 +188,7 @@ export default function Auth() {
           <button
             type="button"
             onClick={() => handleProviderAuth("Apple")}
-            className="flex h-11 items-center justify-center gap-2 rounded-xl border border-black/12 bg-[#111111] text-xs font-semibold text-white transition-colors hover:bg-[#222222]"
+            className="flex h-9.5 items-center justify-center gap-2 rounded-xl border border-black/12 bg-[#111111] text-xs font-semibold text-white transition-colors hover:bg-[#222222]"
           >
             <AppleIcon />
             <span>Apple</span>

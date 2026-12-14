@@ -7,6 +7,7 @@ import { COMMUNITY_EVENTS, INITIAL_POSTS } from "@/lib/communityData";
 export default function GlobalSearchModal() {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const [scope, setScope] = useState<"all" | "stories" | "posts" | "events">("all");
   const [, setLocation] = useLocation();
 
   useEffect(() => {
@@ -62,42 +63,112 @@ export default function GlobalSearchModal() {
     setLocation(path);
   };
 
+  const hasAny =
+    results.stories.length > 0 ||
+    results.posts.length > 0 ||
+    results.events.length > 0;
+
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-black/60 px-4 pt-20 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-black/60 px-3.5 pt-16 sm:pt-20 backdrop-blur-sm"
       onClick={() => setOpen(false)}
       role="dialog"
       aria-modal="true"
       aria-label="Global search"
     >
       <div
-        className="w-full max-w-xl overflow-hidden rounded-2xl border border-[var(--z-border)] bg-[var(--z-surface)] text-[var(--z-ink)] shadow-2xl"
+        className="w-full max-w-xl overflow-hidden rounded-2xl border border-[var(--z-border)] border-t-2 border-t-[var(--z-red)] bg-[var(--z-surface)] text-[var(--z-ink)] shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center gap-3 border-b border-[var(--z-border)] px-4 py-3">
-          <Search size={17} className="text-[#b30d0d]" />
+        {/* Search Input Bar */}
+        <div className="flex items-center gap-2.5 border-b border-[var(--z-border)] px-4 py-3">
+          <Search size={16} className="shrink-0 text-[var(--z-red)]" />
           <input
             type="text"
             autoFocus
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search athlete stories, community posts, or events..."
-            className="flex-1 bg-transparent text-sm text-[var(--z-ink)] placeholder:text-[var(--z-muted)] focus:outline-none"
+            className="flex-1 bg-transparent text-[13px] text-[var(--z-ink)] placeholder:text-[var(--z-muted)] focus:outline-none"
           />
+          {query && (
+            <button
+              type="button"
+              onClick={() => setQuery("")}
+              aria-label="Clear search"
+              className="flex h-6 w-6 items-center justify-center rounded-full border border-[var(--z-border)] bg-[var(--z-surface-alt)] text-[var(--z-muted)] hover:border-[var(--z-red-border)] hover:text-[var(--z-red)]"
+            >
+              <X size={12} />
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setOpen(false)}
             aria-label="Close search"
-            className="flex h-7 w-7 items-center justify-center rounded-full bg-[var(--z-surface-alt)] text-[var(--z-muted)] hover:text-[var(--z-ink)]"
+            className="hidden sm:inline-flex h-6 items-center rounded-md border border-[var(--z-border)] bg-[var(--z-surface-alt)] px-1.5 text-[10px] font-semibold text-[var(--z-muted)] hover:border-[var(--z-red-border)] hover:text-[var(--z-ink)]"
           >
-            <X size={14} />
+            ESC
+          </button>
+          <button
+            type="button"
+            onClick={() => setOpen(false)}
+            aria-label="Close search"
+            className="flex sm:hidden h-7 w-7 items-center justify-center rounded-full border border-[var(--z-border)] bg-[var(--z-surface-alt)] text-[var(--z-muted)]"
+          >
+            <X size={13} />
           </button>
         </div>
 
-        <div className="max-h-[65vh] space-y-4 overflow-y-auto p-4">
-          {results.stories.length > 0 && (
+        {/* Scope Filter Pills */}
+        <div className="flex items-center gap-1.5 border-b border-[var(--z-border)] bg-[var(--z-surface-alt)]/40 px-4 py-2 overflow-x-auto no-scrollbar">
+          {(
+            [
+              { id: "all", label: "All" },
+              { id: "stories", label: `Stories (${results.stories.length})` },
+              { id: "posts", label: `Community (${results.posts.length})` },
+              { id: "events", label: `Events (${results.events.length})` },
+            ] as const
+          ).map((tab) => {
+            const active = scope === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setScope(tab.id)}
+                className={`shrink-0 rounded-full border px-2.5 py-0.5 text-[10.5px] font-semibold transition-colors active:scale-95 ${
+                  active
+                    ? "border-[var(--z-red)] bg-[var(--z-red)] text-white"
+                    : "border-[var(--z-border)] bg-[var(--z-surface)] text-[var(--z-muted)] hover:border-[var(--z-red-border)] hover:text-[var(--z-ink)]"
+                }`}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="max-h-[60vh] space-y-4 overflow-y-auto p-4">
+          {!hasAny && (
+            <div className="rounded-xl border border-dashed border-[var(--z-border)] p-8 text-center">
+              <p className="text-xs font-medium text-[var(--z-muted)]">
+                No results found for "{query}".
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setQuery("");
+                  setScope("all");
+                }}
+                className="zoid-underline-hover mt-2.5 inline-flex items-center rounded-full border border-[var(--z-red)] bg-[var(--z-red)] px-3 py-1 text-[10.5px] font-bold text-white uppercase"
+              >
+                Reset Search
+              </button>
+            </div>
+          )}
+
+          {(scope === "all" || scope === "stories") && results.stories.length > 0 && (
             <div>
-              <p className="mb-2 flex items-center gap-1.5 text-[10px] font-bold tracking-[0.18em] text-[#b30d0d] uppercase">
+              <p className="mb-2 flex items-center gap-1.5 text-[10px] font-bold tracking-[0.18em] text-[var(--z-red)] uppercase">
                 <BookOpen size={12} /> Archive Stories
               </p>
               <div className="space-y-1.5">
@@ -106,7 +177,7 @@ export default function GlobalSearchModal() {
                     key={story.id}
                     type="button"
                     onClick={() => navigateTo("/archives")}
-                    className="flex w-full items-center justify-between rounded-xl border border-[var(--z-border)] bg-[var(--z-surface-alt)]/50 px-3 py-2.5 text-left transition-colors hover:border-[#b30d0d]/50"
+                    className="flex w-full items-center justify-between rounded-xl border border-[var(--z-border)] bg-[var(--z-surface-alt)]/50 px-3 py-2.5 text-left transition-colors hover:border-[var(--z-red-border)]"
                   >
                     <div>
                       <p className="text-xs font-semibold text-[var(--z-ink)]">
@@ -123,9 +194,9 @@ export default function GlobalSearchModal() {
             </div>
           )}
 
-          {results.posts.length > 0 && (
+          {(scope === "all" || scope === "posts") && results.posts.length > 0 && (
             <div>
-              <p className="mb-2 flex items-center gap-1.5 text-[10px] font-bold tracking-[0.18em] text-[#b30d0d] uppercase">
+              <p className="mb-2 flex items-center gap-1.5 text-[10px] font-bold tracking-[0.18em] text-[var(--z-red)] uppercase">
                 <MessageSquare size={12} /> Community Feed
               </p>
               <div className="space-y-1.5">
@@ -134,7 +205,7 @@ export default function GlobalSearchModal() {
                     key={post.id}
                     type="button"
                     onClick={() => navigateTo("/")}
-                    className="flex w-full items-center justify-between rounded-xl border border-[var(--z-border)] bg-[var(--z-surface-alt)]/50 px-3 py-2.5 text-left transition-colors hover:border-[#b30d0d]/50"
+                    className="flex w-full items-center justify-between rounded-xl border border-[var(--z-border)] bg-[var(--z-surface-alt)]/50 px-3 py-2.5 text-left transition-colors hover:border-[var(--z-red-border)]"
                   >
                     <div className="min-w-0 pr-3">
                       <p className="text-xs font-semibold text-[var(--z-ink)]">
@@ -151,9 +222,9 @@ export default function GlobalSearchModal() {
             </div>
           )}
 
-          {results.events.length > 0 && (
+          {(scope === "all" || scope === "events") && results.events.length > 0 && (
             <div>
-              <p className="mb-2 flex items-center gap-1.5 text-[10px] font-bold tracking-[0.18em] text-[#b30d0d] uppercase">
+              <p className="mb-2 flex items-center gap-1.5 text-[10px] font-bold tracking-[0.18em] text-[var(--z-red)] uppercase">
                 <Calendar size={12} /> Upcoming Events
               </p>
               <div className="space-y-1.5">
@@ -162,7 +233,7 @@ export default function GlobalSearchModal() {
                     key={ev.id}
                     type="button"
                     onClick={() => navigateTo("/events")}
-                    className="flex w-full items-center justify-between rounded-xl border border-[var(--z-border)] bg-[var(--z-surface-alt)]/50 px-3 py-2.5 text-left transition-colors hover:border-[#b30d0d]/50"
+                    className="flex w-full items-center justify-between rounded-xl border border-[var(--z-border)] bg-[var(--z-surface-alt)]/50 px-3 py-2.5 text-left transition-colors hover:border-[var(--z-red-border)]"
                   >
                     <div>
                       <p className="text-xs font-semibold text-[var(--z-ink)]">
@@ -178,14 +249,6 @@ export default function GlobalSearchModal() {
               </div>
             </div>
           )}
-
-          {results.stories.length === 0 &&
-            results.posts.length === 0 &&
-            results.events.length === 0 && (
-              <p className="py-6 text-center text-xs text-[var(--z-muted)]">
-                No matches found for "{query}".
-              </p>
-            )}
         </div>
       </div>
     </div>

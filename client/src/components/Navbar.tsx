@@ -117,73 +117,43 @@ export default function Navbar({
     <>
       {/* Top Navbar */}
       <header
-        className={`fixed top-0 left-0 right-0 z-40 h-16 border-b border-[var(--z-border)] backdrop-blur-md transition-colors duration-200 ${
+        className={`fixed top-0 left-0 right-0 z-40 h-12 md:h-14 border-b border-[var(--z-border)] backdrop-blur-md transition-colors duration-200 ${
           isScrolled ? "shadow-sm" : ""
         }`}
         style={{ backgroundColor: "var(--z-nav)" }}
       >
-        <div className="mx-auto grid h-full max-w-[1440px] grid-cols-[1fr_auto] items-center px-4 sm:px-6 md:grid-cols-[1fr_auto_1fr] lg:px-10">
+        <div className="mx-auto flex h-full max-w-[1440px] items-center justify-between px-3.5 sm:px-6 lg:px-6">
           {/* Left: Brand */}
           <div className="flex items-center">
             <Link
               href="/"
               aria-label="ZOID home"
-              className="group inline-flex items-center gap-2.5 text-[var(--z-ink)] no-underline"
+              className="group inline-flex items-center gap-1.5 text-[var(--z-ink)] no-underline select-none"
             >
               <img
                 src="/zoid-logo.svg"
                 alt="ZOID"
-                className="h-5 w-5 object-contain drop-shadow-[2px_0_0_rgba(179,13,13,0.45)] transition-transform duration-200 group-hover:scale-105"
+                className="h-3.5 w-3.5 sm:h-4 sm:w-4 object-contain drop-shadow-[2px_0_0_rgba(179,13,13,0.45)] transition-transform duration-200 group-hover:scale-105"
               />
               <span
-                className="text-xl tracking-[0.14em] text-[var(--z-ink)] uppercase"
+                className="text-[15px] sm:text-base tracking-[0.12em] text-[var(--z-ink)] uppercase leading-none"
                 style={{ fontFamily: "Anton, Impact, sans-serif" }}
               >
                 zoid
               </span>
-              <span className="h-1.5 w-1.5 rounded-full bg-[#b30d0d]" />
+              <span className="h-1.5 w-1.5 rounded-full bg-[var(--z-red)]" />
             </Link>
           </div>
 
-          {/* Center: Desktop Nav Links */}
-          <nav
-            className="hidden md:flex items-center justify-center gap-8 lg:gap-10"
-            aria-label="Primary navigation"
-          >
-            {NAV_ITEMS.map((item) => {
-              const active = item.match(location);
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={`group relative flex h-16 items-center text-[13px] font-semibold tracking-wide transition-colors ${
-                    active
-                      ? "text-[var(--z-ink)]"
-                      : "text-[var(--z-muted)] hover:text-[var(--z-ink)]"
-                  }`}
-                >
-                  {item.label}
-                  <span
-                    className={`absolute right-0 bottom-0 left-0 h-[2px] bg-[#b30d0d] transition-transform duration-200 origin-left ${
-                      active
-                        ? "scale-x-100"
-                        : "scale-x-0 group-hover:scale-x-100 opacity-60"
-                    }`}
-                  />
-                </Link>
-              );
-            })}
-          </nav>
-
           {/* Right: Search, Theme Toggle, Saved Icon, Account Icon */}
-          <div className="flex items-center justify-end gap-2 sm:gap-2.5">
+          <div className="flex items-center justify-end gap-1.5">
             <button
               type="button"
               onClick={handleSearch}
               aria-label="Search ZOID"
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--z-border)] bg-[var(--z-surface-alt)] text-[var(--z-ink)] transition-all duration-200 hover:border-[#b30d0d]/60 hover:text-[#b30d0d]"
+              className="flex h-7.5 w-7.5 sm:h-8 sm:w-8 items-center justify-center rounded-full border border-[var(--z-border)] bg-[var(--z-surface-alt)] text-[var(--z-ink)] transition-colors duration-200 hover:border-[var(--z-red-border)] hover:text-[var(--z-red)] active:scale-95"
             >
-              <Search size={15} />
+              <Search size={13} />
             </button>
 
             {toggleTheme && (
@@ -191,9 +161,9 @@ export default function Navbar({
                 type="button"
                 onClick={toggleTheme}
                 aria-label={`Switch to ${theme === "light" ? "dark" : "light"} mode`}
-                className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--z-border)] bg-[var(--z-surface-alt)] text-[var(--z-ink)] transition-all duration-200 hover:border-[#b30d0d]/60 hover:text-[#b30d0d]"
+                className="flex h-7.5 w-7.5 sm:h-8 sm:w-8 items-center justify-center rounded-full border border-[var(--z-border)] bg-[var(--z-surface-alt)] text-[var(--z-ink)] transition-colors duration-200 hover:border-[var(--z-red-border)] hover:text-[var(--z-red)] active:scale-95"
               >
-                {theme === "light" ? <Moon size={15} /> : <Sun size={15} />}
+                {theme === "light" ? <Moon size={13} /> : <Sun size={13} />}
               </button>
             )}
 
@@ -201,11 +171,11 @@ export default function Navbar({
               type="button"
               onClick={handleSaved}
               aria-label="View saved stories"
-              className="relative flex h-9 w-9 items-center justify-center rounded-full border border-[var(--z-border)] bg-[var(--z-surface-alt)] text-[var(--z-ink)] transition-all duration-200 hover:border-[#b30d0d]/60 hover:text-[#b30d0d]"
+              className="relative flex h-7.5 w-7.5 sm:h-8 sm:w-8 items-center justify-center rounded-full border border-[var(--z-border)] bg-[var(--z-surface-alt)] text-[var(--z-ink)] transition-colors duration-200 hover:border-[var(--z-red-border)] hover:text-[var(--z-red)] active:scale-95"
             >
-              <Bookmark size={15} />
+              <Bookmark size={13} />
               {savedCount > 0 && (
-                <span className="absolute -top-1 -right-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#b30d0d] px-1 text-[9px] font-bold text-white">
+                <span className="absolute -top-1 -right-1 flex h-3.5 min-w-[14px] items-center justify-center rounded-full bg-[var(--z-red)] px-1 text-[8px] font-bold text-white">
                   {savedCount}
                 </span>
               )}
@@ -217,7 +187,7 @@ export default function Navbar({
                   type="button"
                   onClick={() => setProfileMenuOpen((v) => !v)}
                   aria-label="Account menu"
-                  className="flex h-9 w-9 items-center justify-center rounded-full border border-[#b30d0d] bg-[#b30d0d] text-xs font-bold text-white transition-transform hover:scale-105"
+                  className="flex h-7.5 w-7.5 sm:h-8 sm:w-8 items-center justify-center rounded-full border border-[var(--z-red)] bg-[var(--z-red)] text-[10px] font-bold text-white transition-transform active:scale-95"
                 >
                   {getInitials(user.name)}
                 </button>
@@ -226,9 +196,9 @@ export default function Navbar({
                   type="button"
                   onClick={() => setLocation("/auth")}
                   aria-label="Sign in or create account"
-                  className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--z-border)] bg-[var(--z-surface-alt)] text-[var(--z-ink)] transition-all duration-200 hover:border-[#b30d0d] hover:text-[#b30d0d]"
+                  className="flex h-7.5 w-7.5 sm:h-8 sm:w-8 items-center justify-center rounded-full border border-[var(--z-border)] bg-[var(--z-surface-alt)] text-[var(--z-ink)] transition-colors duration-200 hover:border-[var(--z-red)] hover:text-[var(--z-red)] active:scale-95"
                 >
-                  <User size={15} />
+                  <User size={13} />
                 </button>
               )}
 
@@ -248,7 +218,7 @@ export default function Navbar({
                       logout();
                       setProfileMenuOpen(false);
                     }}
-                    className="mt-2 flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-xs font-medium text-[var(--z-ink)] transition-colors hover:bg-[var(--z-surface-alt)] hover:text-[#b30d0d]"
+                    className="mt-2 flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-xs font-medium text-[var(--z-ink)] transition-colors hover:bg-[var(--z-surface-alt)] hover:text-[var(--z-red)]"
                   >
                     <LogOut size={14} />
                     <span>Sign out</span>
@@ -266,7 +236,7 @@ export default function Navbar({
         className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--z-border)] backdrop-blur-xl md:hidden pb-[env(safe-area-inset-bottom)]"
         style={{ backgroundColor: "var(--z-nav)" }}
       >
-        <div className="grid h-16 grid-cols-4 items-center px-2">
+        <div className="grid h-12 grid-cols-4 items-center gap-1 px-2">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const active = item.match(location);
@@ -274,15 +244,14 @@ export default function Navbar({
               <Link
                 key={item.href}
                 href={item.href}
-                className={`relative flex flex-col items-center justify-center gap-1 py-1.5 text-[10px] font-semibold tracking-wide transition-colors ${
-                  active ? "text-[#b30d0d]" : "text-[var(--z-muted)]"
+                className={`flex flex-col items-center justify-center gap-0.5 rounded-lg py-1 text-[9px] font-medium tracking-tight transition-colors select-none active:scale-95 ${
+                  active
+                    ? "bg-[var(--z-red-soft)] font-semibold text-[var(--z-red)]"
+                    : "text-[var(--z-muted)]"
                 }`}
               >
-                {active && (
-                  <span className="absolute top-0 h-[2.5px] w-8 rounded-full bg-[#b30d0d]" />
-                )}
-                <Icon size={18} strokeWidth={active ? 2.4 : 1.9} />
-                <span>{item.label}</span>
+                <Icon size={15} strokeWidth={active ? 2.2 : 1.8} />
+                <span className="leading-none">{item.label}</span>
               </Link>
             );
           })}

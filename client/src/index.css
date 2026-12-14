@@ -6,7 +6,15 @@
 :root{--pink:#b30d0d;--black:#090909;--ink:#111111;--bone:#f2f0eb;--muted:#9a9994;--line:rgba(242,240,235,.16);--ease:cubic-bezier(.23,1,.32,1);--radius:0px;--background:var(--black);--foreground:var(--bone);--primary:var(--pink);--primary-foreground:#fff;--card:#141414;--card-foreground:var(--bone);--border:var(--line);--input:var(--line);--ring:var(--pink)}
 [data-sonner-toaster]{--normal-bg:#161616!important;--normal-border:#333!important;--normal-text:#fff!important}
 [data-sonner-toast]{background:#161616!important;color:#fff!important;border:1px solid #333!important;box-shadow:0 12px 30px rgba(0,0,0,0.5)!important}
-*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--black);color:var(--bone);font-family:Archivo,Arial,sans-serif}button,a{font:inherit}button{border:0;color:inherit}a{text-decoration:none;color:inherit;cursor:pointer}button{cursor:pointer;background:none}.zoid-shell{overflow:hidden;background:var(--black)}
+@layer base {
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--black);color:var(--bone);font-family:Archivo,Arial,sans-serif}
+  button,a{font:inherit}
+  button{border:0;color:inherit;cursor:pointer;background:none}
+  a{text-decoration:none;color:inherit;cursor:pointer}
+}
+.zoid-shell{overflow:hidden;background:var(--black)}
 .topbar{height:61px;background:rgba(7,7,7,.94);border-bottom:1px solid rgba(255,255,255,.13);display:flex;align-items:center;justify-content:space-between;padding:0 clamp(20px,5vw,72px);position:fixed;z-index:20;top:0;left:0;right:0;backdrop-filter:blur(12px)}.brand{display:flex;align-items:center;gap:8px;font-weight:800;letter-spacing:.18em;font-size:17px;position:relative}.brand img{height:15px;width:15px;object-fit:contain;filter:drop-shadow(5px 0 0 rgba(179, 13, 13,.45))}.brand span{font-stretch:condensed;transform:scaleX(.88);transform-origin:left}.brand i{width:5px;height:5px;background:var(--pink);border-radius:50%;display:block}.brand small{font-size:6px;letter-spacing:.18em;color:var(--pink);position:absolute;top:18px;left:24px}.nav-links{display:flex;gap:34px;height:100%;align-items:center;margin-left:10%}.nav-links a{font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:#aaa;position:relative;height:100%;display:flex;align-items:center}.nav-links a.active,.nav-links a:hover{color:white}.nav-links a.active:after{content:"";height:2px;background:var(--pink);position:absolute;bottom:17px;left:0;right:0}.top-actions{display:flex;align-items:center;gap:16px}.icon-button{display:flex;align-items:center;gap:5px;color:#b9b8b3;position:relative}.icon-button small{font-size:7px;letter-spacing:.1em;text-transform:uppercase;position:absolute;top:22px;left:50%;transform:translateX(-50%)}.saved-button b{position:absolute;top:-5px;right:-7px;background:var(--pink);font-size:8px;border-radius:50%;min-width:12px;height:12px;line-height:12px;text-align:center;color:white}.bag-button{height:31px;border:1px solid rgba(255,255,255,.16);background:#171717;border-radius:18px;padding:0 13px;display:flex;align-items:center;gap:6px;font-size:9px;letter-spacing:.12em;text-transform:uppercase}.mobile-toggle{display:none}
 .hero{min-height:700px;height:100vh;max-height:900px;background-size:cover;background-position:center;position:relative;display:flex;align-items:center}.hero-scrim{position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.82),rgba(0,0,0,.38) 55%,rgba(0,0,0,.28)),linear-gradient(0deg,rgba(0,0,0,.5),transparent 45%)}.hero-copy{position:relative;z-index:2;margin-left:clamp(24px,12vw,180px);margin-top:30px;max-width:670px;animation:reveal .8s var(--ease) both}.eyebrow{font-size:9px;letter-spacing:.23em;color:#b3b0aa;text-transform:uppercase;font-weight:600;margin:0 0 18px}.hero h1,.manifesto-band h2,.section-heading h2,.drop-banner h2{font-family:Anton,Impact,sans-serif;font-weight:400;text-transform:uppercase;letter-spacing:-.025em;line-height:.9;margin:0;font-size:clamp(64px,8.8vw,130px)}.hero h1 em{font-style:normal;color:var(--pink)}.hero-intro{font-size:12px;line-height:1.7;color:#c8c6c1;max-width:395px;margin:27px 0 26px}.hero-actions{display:flex;gap:12px;align-items:center}.pink-button,.ghost-button{display:inline-flex;align-items:center;justify-content:center;gap:18px;text-transform:uppercase;font-size:10px;letter-spacing:.13em;min-height:41px;padding:0 20px;transition:transform .18s var(--ease),background .18s var(--ease),border-color .18s var(--ease)}.pink-button{background:var(--pink);color:white}.pink-button:hover{background:#c81010;transform:translateY(-2px)}.pink-button:active,.ghost-button:active{transform:scale(.97)}.ghost-button{border:1px solid rgba(255,255,255,.25);color:white}.ghost-button:hover{border-color:white;transform:translateY(-2px)}.pink-button.small{min-height:38px;padding:0 15px;font-size:9px}.hero-pager{display:flex;align-items:center;gap:6px;margin-top:34px}.hero-pager span{width:5px;height:5px;background:#777;border-radius:50%}.hero-pager .pager-active{width:22px;border-radius:4px;background:var(--pink)}.hero-pager small{font-size:9px;color:#8b8984;margin-left:10px;letter-spacing:.12em}.hero-index{position:absolute;right:5%;top:42%;font-size:10px;letter-spacing:.16em}.hero-index span{color:var(--pink);margin:0 4px}.scroll-cue{position:absolute;right:5%;bottom:42px;display:flex;gap:10px;align-items:center;transform:rotate(-90deg);transform-origin:right center;text-transform:uppercase;letter-spacing:.18em;font-size:8px;color:#a4a19b}.route{position:absolute;width:190px;border-top:1px solid rgba(179, 13, 13,.7);transform:rotate(-25deg);z-index:1}.route-a{right:7%;top:28%}.route-b{left:25%;bottom:20%;transform:rotate(14deg);width:90px}
 .manifesto-band{min-height:480px;background:var(--bone);color:var(--black);padding:105px clamp(24px,12vw,180px);position:relative}.manifesto-band .eyebrow{color:#6d6964}.manifesto-band h2{font-size:clamp(62px,9vw,124px)}.manifesto-band h2 span,.section-heading h2 span,.drop-banner h2 span{color:var(--pink)}.manifesto-side{position:absolute;right:11%;bottom:85px;width:205px;border-left:2px solid var(--pink);padding-left:18px}.manifesto-side span{font-size:9px;letter-spacing:.18em}.manifesto-side p{font-size:12px;line-height:1.6;margin:12px 0 18px;color:#56524d}.manifesto-side a,.line-link{display:inline-flex;align-items:center;gap:10px;text-transform:uppercase;font-size:9px;letter-spacing:.15em;font-weight:700}
@@ -746,9 +754,9 @@ input::placeholder, textarea::placeholder {
   .detail-page, .collection-page { overflow-x: hidden !important; }
 }
 
-/* ── Prevent horizontal overflow site-wide ── */
-html, body { overflow-x: hidden !important; max-width: 100% !important; }
-.zoid-shell { overflow-x: hidden !important; }
+/* ── Prevent horizontal overflow site-wide without breaking mobile vertical scroll ── */
+html, body { overflow-x: clip !important; max-width: 100% !important; }
+.zoid-shell { overflow-x: clip !important; }
 
 /* Hide desktop auth buttons (Log In / Sign Up) in the navbar action rail on mobile */
 @media (max-width: 800px) {
@@ -1236,8 +1244,8 @@ html, body { overflow-x: hidden !important; max-width: 100% !important; }
   }
 
   body {
-    padding-bottom: 78px !important;
-    touch-action: manipulation;
+    padding-bottom: 64px !important;
+    touch-action: pan-y;
   }
 }
 
@@ -2527,30 +2535,105 @@ html, body { overflow-x: hidden !important; max-width: 100% !important; }
 
 /* ZOID Adaptive Theme Tokens (Light Mode Default + Dark Mode) */
 :root {
-  --z-bg: #f6f5f1;
-  --z-surface: #ffffff;
-  --z-surface-alt: #efede8;
-  --z-ink: #111111;
-  --z-muted: #66645e;
-  --z-border: rgba(17, 17, 17, 0.11);
-  --z-nav: rgba(255, 255, 255, 0.9);
-  --z-stripe: rgba(17, 17, 17, 0.014);
+  --z-bg: #f3efe9;
+  --z-surface: #fbf9f5;
+  --z-surface-alt: #eae4dc;
+  --z-ink: #1a1817;
+  --z-muted: #5e5953;
+  --z-border: rgba(26, 24, 23, 0.16);
+  --z-nav: rgba(251, 249, 245, 0.92);
+  --z-stripe: rgba(179, 13, 13, 0.022);
+  --z-red: #b30d0d;
+  --z-red-hover: #9e0b0b;
+  --z-red-soft: rgba(179, 13, 13, 0.1);
+  --z-red-border: rgba(179, 13, 13, 0.34);
 }
 
 .dark {
-  --z-bg: #090909;
-  --z-surface: #121212;
-  --z-surface-alt: #1a1a1a;
-  --z-ink: #f2f0eb;
-  --z-muted: #9a9994;
-  --z-border: rgba(255, 255, 255, 0.11);
-  --z-nav: rgba(9, 9, 9, 0.9);
-  --z-stripe: rgba(255, 255, 255, 0.008);
+  --z-bg: #111114;
+  --z-surface: #18181c;
+  --z-surface-alt: #222228;
+  --z-ink: #ece9e2;
+  --z-muted: #a19e96;
+  --z-border: rgba(236, 233, 226, 0.16);
+  --z-nav: rgba(17, 17, 20, 0.92);
+  --z-stripe: rgba(255, 255, 255, 0.012);
+  --z-red: #d42626;
+  --z-red-hover: #e03434;
+  --z-red-soft: rgba(212, 38, 38, 0.14);
+  --z-red-border: rgba(212, 38, 38, 0.42);
+}
+
+/* Action text underline animation */
+.zoid-underline-hover {
+  position: relative;
+}
+.zoid-underline-hover::after {
+  content: "";
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  bottom: 3px;
+  height: 1.5px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 0.22s var(--ease);
+}
+.zoid-underline-hover:hover::after {
+  transform: scaleX(1);
+}
+
+/* Visible clicked animation for archive filters */
+@keyframes zoidFilterPop {
+  0% {
+    transform: scale(0.92);
+    box-shadow: 0 0 0 0 rgba(179, 13, 13, 0.45);
+  }
+  55% {
+    transform: scale(1.04);
+    box-shadow: 0 0 0 5px rgba(179, 13, 13, 0);
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(179, 13, 13, 0);
+  }
+}
+.zoid-filter-active {
+  animation: zoidFilterPop 0.34s var(--ease);
+}
+
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
+html {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 body {
   background: var(--z-bg);
   color: var(--z-ink);
+}
+
+/* Remove click/tap focus highlighters while keeping keyboard focus-visible */
+button:focus:not(:focus-visible),
+a:focus:not(:focus-visible),
+[role="button"]:focus:not(:focus-visible) {
+  outline: none !important;
+  box-shadow: none;
+}
+
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--z-red);
+  outline-offset: 2px;
+}
+
+button,
+[role="button"] {
+  user-select: none;
 }
 
 .no-scrollbar::-webkit-scrollbar {

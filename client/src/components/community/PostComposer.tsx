@@ -1,5 +1,5 @@
 import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
-import { Image as ImageIcon, Smile, X } from "lucide-react";
+import { Image as ImageIcon, Smile, Upload, X } from "lucide-react";
 import { COMMUNITY_IMAGE_PRESETS } from "@/lib/communityData";
 import { useAuth } from "@/contexts/AuthContext";
 
@@ -57,10 +57,10 @@ export default function PostComposer({
   return (
     <form
       onSubmit={handleSubmit}
-      className="rounded-xl border border-[var(--z-border)] bg-[var(--z-surface)] p-3.5 sm:p-4 shadow-sm transition-colors focus-within:border-[#b30d0d]/50"
+      className="rounded-xl border border-[var(--z-border)] border-t-2 border-t-[var(--z-red)] bg-[var(--z-surface)] p-3 sm:p-3.5 shadow-sm transition-colors focus-within:border-[var(--z-red-border)]"
     >
-      <div className="flex items-center gap-3">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#b30d0d]/40 bg-[#b30d0d] text-xs font-bold text-white">
+      <div className="flex items-center gap-2.5">
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--z-red)] text-[11px] font-bold text-white">
           {initials}
         </div>
 
@@ -70,10 +70,10 @@ export default function PostComposer({
           value={content}
           onChange={(e) => setContent(e.target.value)}
           placeholder="Share something with the community..."
-          className="h-10 min-w-0 flex-1 rounded-full border border-[var(--z-border)] bg-[var(--z-surface-alt)] px-4 text-sm text-[var(--z-ink)] placeholder:text-[var(--z-muted)] transition-colors focus:border-[#b30d0d] focus:outline-none"
+          className="h-9 min-w-0 flex-1 rounded-full border border-[var(--z-border)] bg-[var(--z-surface-alt)] px-3.5 text-[13px] text-[var(--z-ink)] placeholder:text-[var(--z-muted)] transition-colors focus:border-[var(--z-red)] focus:outline-none"
         />
 
-        <div className="flex items-center gap-1 sm:gap-1.5">
+        <div className="flex items-center gap-1">
           <button
             type="button"
             onClick={() => {
@@ -82,13 +82,13 @@ export default function PostComposer({
             }}
             title="Attach image"
             aria-label="Attach image"
-            className={`flex h-9 w-9 items-center justify-center rounded-full transition-colors ${
+            className={`flex h-8 w-8 items-center justify-center rounded-full transition-colors ${
               showImagePicker || selectedImage
-                ? "bg-[#b30d0d]/15 text-[#b30d0d]"
+                ? "bg-[var(--z-red-soft)] text-[var(--z-red)]"
                 : "text-[var(--z-muted)] hover:bg-[var(--z-surface-alt)] hover:text-[var(--z-ink)]"
             }`}
           >
-            <ImageIcon size={17} />
+            <ImageIcon size={16} />
           </button>
 
           <button
@@ -99,19 +99,19 @@ export default function PostComposer({
             }}
             title="Insert emoji"
             aria-label="Insert emoji"
-            className={`hidden sm:flex h-9 w-9 items-center justify-center rounded-full transition-colors ${
+            className={`hidden sm:flex h-8 w-8 items-center justify-center rounded-full transition-colors ${
               showEmojiPicker
-                ? "bg-[#b30d0d]/15 text-[#b30d0d]"
+                ? "bg-[var(--z-red-soft)] text-[var(--z-red)]"
                 : "text-[var(--z-muted)] hover:bg-[var(--z-surface-alt)] hover:text-[var(--z-ink)]"
             }`}
           >
-            <Smile size={17} />
+            <Smile size={16} />
           </button>
 
           <button
             type="submit"
             disabled={!content.trim()}
-            className="ml-1 rounded-full bg-[#b30d0d] px-4 sm:px-5 py-2 text-xs font-bold tracking-wider text-white uppercase transition-all duration-200 hover:bg-[#c81010] hover:shadow-[0_0_20px_rgba(179,13,13,0.35)] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-45"
+            className="ml-0.5 h-8 rounded-full border border-[var(--z-red)] bg-[var(--z-red)] px-3.5 text-[11px] font-bold tracking-wider text-white uppercase transition-colors duration-150 hover:bg-[var(--z-red-hover)] active:scale-95 disabled:cursor-not-allowed disabled:opacity-45"
           >
             Post
           </button>
@@ -143,9 +143,11 @@ export default function PostComposer({
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="rounded-full border border-[var(--z-border)] bg-[var(--z-surface-alt)] px-3 py-1 text-[11px] font-semibold text-[var(--z-ink)] transition-colors hover:border-[#b30d0d]"
+              title="Upload image"
+              aria-label="Upload image"
+              className="flex h-8 w-8 items-center justify-center rounded-full border border-[var(--z-border)] bg-[var(--z-surface-alt)] text-[var(--z-ink)] transition-colors hover:border-[var(--z-red)] hover:text-[var(--z-red)] active:scale-95"
             >
-              Upload file
+              <Upload size={14} />
             </button>
             <input
               ref={fileInputRef}

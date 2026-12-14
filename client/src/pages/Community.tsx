@@ -4,16 +4,14 @@ import {
   ArrowRight,
   BadgeCheck,
   Calendar,
-  Compass,
-  Home,
   MapPin,
   PenLine,
   UserPlus,
-  Users,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
 import Navbar from "@/components/Navbar";
+import AppSidebar from "@/components/AppSidebar";
 import PostComposer from "@/components/community/PostComposer";
 import CommunityPostCard from "@/components/community/CommunityPostCard";
 import {
@@ -24,7 +22,7 @@ import {
 } from "@/lib/communityData";
 import { useAuth } from "@/contexts/AuthContext";
 
-type CommunityTab = "Home" | "Explore" | "People" | "Events";
+type CommunityTab = "Home" | "People" | "Events";
 
 const STORAGE_KEYS = {
   posts: "zoid_community_posts_v2",
@@ -44,19 +42,19 @@ function readStored<T>(key: string, fallback: T): T {
   }
 }
 
-const SIDEBAR_NAV: { id: CommunityTab; label: string; icon: typeof Home }[] = [
-  { id: "Home", label: "Home", icon: Home },
-  { id: "Explore", label: "Explore", icon: Compass },
-  { id: "People", label: "People", icon: Users },
-  { id: "Events", label: "Events", icon: Calendar },
-];
-
 export default function Community() {
   const { user, isLoggedIn } = useAuth();
   const [, setLocation] = useLocation();
   const composerInputRef = useRef<HTMLInputElement | null>(null);
 
-  const [activeTab, setActiveTab] = useState<CommunityTab>("Home");
+  const [activeTab, setActiveTab] = useState<CommunityTab>(() => {
+    if (typeof window !== "undefined") {
+      const tab = new URLSearchParams(window.location.search).get("tab");
+      if (tab === "people") return "People";
+      if (tab === "events") return "Events";
+    }
+    return "Home";
+  });
   const [activeTag, setActiveTag] = useState<string | null>(null);
   const [posts, setPosts] = useState<CommunityPost[]>(() =>
     readStored(STORAGE_KEYS.posts, INITIAL_POSTS)
@@ -98,7 +96,7 @@ export default function Community() {
   }, [rsvpIds]);
 
   const focusComposer = () => {
-    if (activeTab !== "Home" && activeTab !== "Explore") {
+    if (activeTab !== "Home") {
       setActiveTab("Home");
     }
     setTimeout(() => {
@@ -185,9 +183,6 @@ export default function Community() {
 
   const filteredPosts = useMemo(() => {
     let list = posts;
-    if (activeTab === "Explore") {
-      list = [...list].sort((a, b) => b.likes - a.likes);
-    }
     if (activeTag) {
       const normalized = activeTag.toLowerCase();
       list = list.filter(
@@ -197,7 +192,7 @@ export default function Community() {
       );
     }
     return list;
-  }, [posts, activeTab, activeTag]);
+  }, [posts, activeTag]);
 
   const handleTagClick = (tag: string) => {
     setActiveTag((prev) => (prev === tag ? null : tag));
@@ -205,6 +200,20 @@ export default function Community() {
       setActiveTab("Home");
     }
   };
+
+  const trendingTags = useMemo(() => {
+    const counts = new Map<string, number>();
+    posts.forEach((p) => {
+      p.hashtags.forEach((tag) => {
+        counts.set(tag, (counts.get(tag) || 0) + 1);
+      });
+    });
+    return Array.from(counts.entries())
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 6);
+  }, [posts]);
+
+  const nextEvent = COMMUNITY_EVENTS[0];
 
   return (
     <div className="relative min-h-screen bg-[var(--z-bg)] text-[var(--z-ink)] lg:h-screen lg:overflow-hidden">
@@ -214,178 +223,56 @@ export default function Community() {
         className="pointer-events-none fixed inset-0 z-0"
         style={{
           backgroundImage:
-            "radial-gradient(ellipse 65% 45% at 88% 0%, rgba(179,13,13,0.09), transparent 65%), radial-gradient(ellipse 40% 35% at 10% 10%, rgba(179,13,13,0.05), transparent 60%), repeating-linear-gradient(135deg, var(--z-stripe) 0px, var(--z-stripe) 1px, transparent 1px, transparent 32px)",
+            "radial-gradient(ellipse 65% 45% at 88% 0%, rgba(179,13,13,0.14), transparent 65%), radial-gradient(ellipse 45% 40% at 8% 18%, rgba(179,13,13,0.08), transparent 60%), repeating-linear-gradient(135deg, var(--z-stripe) 0px, var(--z-stripe) 1px, transparent 1px, transparent 32px)",
         }}
       />
 
       <Navbar />
 
-      {/* Main Container: Chill 2-column centered layout on desktop, fixed left sidebar */}
-      <main className="relative z-10 mx-auto max-w-[1180px] px-4 pt-20 pb-24 sm:px-6 md:pb-12 lg:mt-16 lg:h-[calc(100vh-4rem)] lg:overflow-hidden lg:px-8 lg:pt-0 lg:pb-0">
-        {/* Mobile Hero Section */}
-        <div className="mb-5 rounded-2xl border border-[var(--z-border)] bg-[var(--z-surface)] p-5 shadow-sm lg:hidden">
-          <div className="flex items-center gap-2 text-[11px] font-bold tracking-[0.18em] text-[#b30d0d] uppercase">
-            <span className="h-2 w-2 animate-pulse rounded-full bg-[#b30d0d]" />
-            <span>The ZOID Community</span>
-          </div>
-          <div className="mt-2 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-            <div>
+      {/* Main Container: Left-aligned sidebar, balanced center feed, right context rail */}
+      <main className="relative z-10 mx-auto max-w-[1440px] px-3.5 pt-[62px] pb-20 sm:px-6 md:pt-18 md:pb-12 lg:mt-14 lg:h-[calc(100vh-3.5rem)] lg:overflow-hidden lg:px-6 lg:pt-0 lg:pb-0">
+        {/* Compact Mobile Hero Strip */}
+        <div
+          className="mb-3 rounded-xl border border-[var(--z-red-border)] border-l-4 border-l-[var(--z-red)] p-3 shadow-sm lg:hidden"
+          style={{
+            background:
+              "linear-gradient(95deg, var(--z-red-soft) 0%, var(--z-surface) 55%)",
+          }}
+        >
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5 text-[9.5px] font-bold tracking-[0.16em] text-[var(--z-red)] uppercase">
+                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[var(--z-red)]" />
+                <span>ZOID Community</span>
+              </div>
               <h1
-                className="text-3xl sm:text-4xl leading-[0.95] tracking-tight text-[var(--z-ink)] uppercase"
+                className="mt-0.5 text-xl leading-[1.02] tracking-[0.02em] text-[var(--z-ink)] uppercase"
                 style={{ fontFamily: "Anton, Impact, sans-serif" }}
               >
                 Together Stronger
               </h1>
-              <p className="mt-1.5 text-xs text-[var(--z-muted)]">
-                Connect, share, and be part of a community that lives and breathes athletics.
-              </p>
             </div>
             <button
               type="button"
               onClick={focusComposer}
-              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-[#b30d0d] px-5 py-2.5 text-xs font-bold tracking-wider text-white uppercase shadow-md shadow-[#b30d0d]/25 transition-all hover:bg-[#c81010] active:scale-[0.97]"
+              className="zoid-underline-hover inline-flex shrink-0 items-center gap-1 rounded-full border border-[var(--z-red)] bg-[var(--z-red)] px-3 py-1 text-[10.5px] font-bold tracking-wide text-white uppercase shadow-sm transition-colors hover:bg-[var(--z-red-hover)] active:scale-95"
             >
-              <PenLine size={14} />
-              <span>Create Post</span>
+              <PenLine size={11} />
+              <span>Post</span>
             </button>
           </div>
         </div>
 
-        {/* Mobile Tab Strip */}
-        <div className="mb-4 flex items-center gap-2 overflow-x-auto pb-2 no-scrollbar lg:hidden">
-          {SIDEBAR_NAV.map((item) => {
-            const Icon = item.icon;
-            const active = activeTab === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setActiveTab(item.id)}
-                className={`flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-all ${
-                  active
-                    ? "border-[#b30d0d] bg-[#b30d0d] text-white"
-                    : "border-[var(--z-border)] bg-[var(--z-surface)] text-[var(--z-muted)] hover:border-[#b30d0d]/50 hover:text-[var(--z-ink)]"
-                }`}
-              >
-                <Icon size={13} />
-                <span>{item.label}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="grid grid-cols-1 gap-6 lg:h-full lg:grid-cols-[265px_minmax(0,1fr)] lg:gap-10">
-          {/* LEFT SIDEBAR — Fixed on desktop */}
-          <aside className="hidden lg:flex lg:h-full lg:flex-col lg:justify-between lg:overflow-y-auto no-scrollbar lg:py-7">
-            <div className="space-y-5">
-              <div>
-                <div className="flex items-center gap-2 text-[11px] font-bold tracking-[0.18em] text-[#b30d0d] uppercase">
-                  <span className="h-2 w-2 animate-pulse rounded-full bg-[#b30d0d]" />
-                  <span>The ZOID Community</span>
-                </div>
-                <h1
-                  className="mt-2 text-4xl leading-[0.94] tracking-tight text-[var(--z-ink)] uppercase xl:text-[44px]"
-                  style={{ fontFamily: "Anton, Impact, sans-serif" }}
-                >
-                  Together
-                  <br />
-                  Stronger
-                </h1>
-                <p className="mt-2.5 text-xs leading-relaxed text-[var(--z-muted)]">
-                  Connect, share, and be part of a community that lives and
-                  breathes athletics.
-                </p>
-
-                <button
-                  type="button"
-                  onClick={focusComposer}
-                  className="group mt-4 flex w-full items-center justify-center gap-2 rounded-full bg-[#b30d0d] px-4 py-2.5 text-xs font-bold tracking-wider text-white uppercase shadow-md shadow-[#b30d0d]/25 transition-all duration-200 hover:bg-[#c81010] hover:shadow-[0_0_24px_rgba(179,13,13,0.35)] active:scale-[0.98]"
-                >
-                  <PenLine size={14} className="transition-transform group-hover:-rotate-6" />
-                  <span>Create Post</span>
-                </button>
-              </div>
-
-              {/* Vertical Navigation */}
-              <nav className="space-y-1 border-t border-[var(--z-border)] pt-4" aria-label="Community sections">
-                {SIDEBAR_NAV.map((item) => {
-                  const Icon = item.icon;
-                  const active = activeTab === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => setActiveTab(item.id)}
-                      className={`group flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-all duration-200 ${
-                        active
-                          ? "bg-[#b30d0d] text-white shadow-sm"
-                          : "text-[var(--z-muted)] hover:translate-x-1 hover:bg-[var(--z-surface-alt)] hover:text-[var(--z-ink)]"
-                      }`}
-                    >
-                      <Icon
-                        size={17}
-                        className={
-                          active
-                            ? "text-white"
-                            : "text-[var(--z-muted)] transition-colors group-hover:text-[var(--z-ink)]"
-                        }
-                      />
-                      <span>{item.label}</span>
-                    </button>
-                  );
-                })}
-              </nav>
-
-              {/* Join the Movement Promo Card */}
-              <div className="group relative overflow-hidden rounded-xl border border-white/10 bg-[#141414] p-4 text-white shadow-md transition-colors hover:border-[#b30d0d]/50">
-                <img
-                  src="/athletes/berlin-usain-bolt-of-jamaica-celebrates-winning-the-gold-medal-in-the-mens-100-metres-final.png"
-                  alt=""
-                  aria-hidden="true"
-                  className="absolute inset-0 h-full w-full object-cover opacity-35 transition-transform duration-500 group-hover:scale-105"
-                />
-                <div
-                  aria-hidden="true"
-                  className="absolute inset-0 bg-gradient-to-t from-[#090909] via-[#090909]/80 to-[#b30d0d]/25"
-                />
-                <div className="relative z-10">
-                  <h2
-                    className="text-lg tracking-wide text-white uppercase"
-                    style={{ fontFamily: "Anton, Impact, sans-serif" }}
-                  >
-                    {isLoggedIn ? `Welcome, ${user?.name?.split(" ")[0]}` : "Join the Movement"}
-                  </h2>
-                  <p className="mt-1 text-xs text-[#d4d2cd]">
-                    {isLoggedIn
-                      ? "Your ZOID community pass is active."
-                      : "Be part of something bigger."}
-                  </p>
-                  {!isLoggedIn ? (
-                    <button
-                      type="button"
-                      onClick={() => setLocation("/auth?mode=signup")}
-                      className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[#b30d0d] px-4 py-1.5 text-[11px] font-bold tracking-wider text-white uppercase transition-all hover:bg-[#c81010] hover:shadow-[0_0_16px_rgba(179,13,13,0.4)]"
-                    >
-                      <span>Create Account</span>
-                      <ArrowRight size={12} />
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab("Events")}
-                      className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-4 py-1.5 text-[11px] font-bold tracking-wider text-white uppercase transition-colors hover:border-[#b30d0d]"
-                    >
-                      <span>View Events</span>
-                      <ArrowRight size={12} />
-                    </button>
-                  )}
-                </div>
-              </div>
-            </div>
-          </aside>
+        <div className="grid grid-cols-1 gap-6 lg:h-full lg:grid-cols-[225px_minmax(0,1fr)] xl:grid-cols-[225px_minmax(0,680px)_265px] lg:justify-between lg:gap-10">
+          {/* LEFT SIDEBAR — Closer to left edge */}
+          <AppSidebar
+            activeItem={activeTab}
+            onSelectCommunityTab={(tab) => setActiveTab(tab)}
+            onCreatePost={focusComposer}
+          />
 
           {/* CENTER FEED — Independently scrollable on desktop */}
-          <section className="min-w-0 space-y-4 lg:h-full lg:overflow-y-auto no-scrollbar lg:py-7">
+          <section className="min-w-0 space-y-4 lg:h-full lg:overflow-y-auto no-scrollbar lg:py-6">
             {activeTag && (
               <div className="flex items-center justify-between rounded-xl border border-[#b30d0d]/40 bg-[#b30d0d]/10 px-4 py-2.5 text-xs">
                 <span>
@@ -403,7 +290,7 @@ export default function Community() {
               </div>
             )}
 
-            {(activeTab === "Home" || activeTab === "Explore") && (
+            {activeTab === "Home" && (
               <>
                 <PostComposer
                   onCreatePost={handleCreatePost}
@@ -515,10 +402,10 @@ export default function Community() {
                                   : `Following ${member.name}`
                               );
                             }}
-                            className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition-all active:scale-95 ${
+                            className={`zoid-underline-hover inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[10.5px] font-bold transition-colors active:scale-95 ${
                               isFollowing
-                                ? "border border-[var(--z-border)] bg-[var(--z-surface-alt)] text-[var(--z-ink)]"
-                                : "bg-[#b30d0d] text-white hover:bg-[#c81010]"
+                                ? "border-[var(--z-border)] bg-[var(--z-surface-alt)] text-[var(--z-ink)]"
+                                : "border-[var(--z-red)] bg-[var(--z-red)] text-white hover:bg-[var(--z-red-hover)]"
                             }`}
                           >
                             <UserPlus size={13} />
@@ -594,10 +481,10 @@ export default function Community() {
                                     : `Spot reserved for ${ev.title}`
                                 );
                               }}
-                              className={`rounded-full px-4 py-1.5 text-xs font-bold uppercase transition-all active:scale-95 ${
+                              className={`zoid-underline-hover rounded-full border px-3 py-1 text-[10.5px] font-bold uppercase transition-colors active:scale-95 ${
                                 joined
-                                  ? "border border-[var(--z-border)] bg-[var(--z-surface-alt)] text-[var(--z-ink)]"
-                                  : "bg-[#b30d0d] text-white hover:bg-[#c81010]"
+                                  ? "border-[var(--z-border)] bg-[var(--z-surface-alt)] text-[var(--z-ink)]"
+                                  : "border-[var(--z-red)] bg-[var(--z-red)] text-white hover:bg-[var(--z-red-hover)]"
                               }`}
                             >
                               {joined ? "RSVP Confirmed" : "Reserve Spot"}
@@ -611,6 +498,74 @@ export default function Community() {
               </div>
             )}
           </section>
+
+          {/* RIGHT RAIL — Balanced editorial context on xl screens */}
+          <aside className="hidden xl:flex xl:h-full xl:flex-col xl:gap-4 xl:overflow-y-auto no-scrollbar xl:py-6">
+            {/* Trending Topics */}
+            <div className="rounded-xl border border-[var(--z-border)] border-t-2 border-t-[var(--z-red)] bg-[var(--z-surface)] p-4 shadow-sm">
+              <p className="text-[10px] font-bold tracking-[0.18em] text-[var(--z-red)] uppercase">
+                Trending Topics
+              </p>
+              <div className="mt-3 flex flex-wrap gap-1.5">
+                {trendingTags.map(([tag, count]) => {
+                  const isSelected = activeTag?.toLowerCase() === tag.toLowerCase();
+                  return (
+                    <button
+                      key={tag}
+                      type="button"
+                      onClick={() => handleTagClick(tag)}
+                      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                        isSelected
+                          ? "border-[var(--z-red)] bg-[var(--z-red)] text-white"
+                          : "border-[var(--z-border)] bg-[var(--z-surface-alt)]/70 text-[var(--z-ink)] hover:border-[var(--z-red-border)] hover:text-[var(--z-red)]"
+                      }`}
+                    >
+                      <span>{tag}</span>
+                      <span className={isSelected ? "text-white/80" : "text-[var(--z-muted)]"}>
+                        {count}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Next Lagos Session */}
+            {nextEvent && (
+              <div className="overflow-hidden rounded-xl border border-[var(--z-border)] bg-[var(--z-surface)] shadow-sm">
+                <div className="relative h-28 overflow-hidden">
+                  <img
+                    src={nextEvent.image}
+                    alt={nextEvent.title}
+                    className="h-full w-full object-cover"
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent"
+                  />
+                  <span className="absolute top-2.5 left-2.5 rounded-full bg-[var(--z-red)] px-2.5 py-0.5 text-[9px] font-bold tracking-wider text-white uppercase">
+                    Next Session
+                  </span>
+                </div>
+                <div className="p-3.5">
+                  <h3 className="text-sm font-bold text-[var(--z-ink)]">
+                    {nextEvent.title}
+                  </h3>
+                  <p className="mt-1 text-[11px] text-[var(--z-muted)]">
+                    {nextEvent.date} • {nextEvent.location}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("Events")}
+                    className="mt-3 inline-flex items-center gap-1 text-[11px] font-bold text-[var(--z-red)] hover:underline"
+                  >
+                    <span>See all sessions</span>
+                    <ArrowRight size={12} />
+                  </button>
+                </div>
+              </div>
+            )}
+          </aside>
         </div>
       </main>
     </div>
