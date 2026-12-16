@@ -167,10 +167,7 @@ export const ArchivesView: React.FC = () => {
         Archives
       </div>
       <Pills />
-      <div
-        className="grid"
-        style={show < notes.length ? { paddingBottom: "18px" } : undefined}
-      >
+      <div className="grid">
         {list.length > 0 ? (
           list.map((s) => <StoryCard key={s.id} s={s} />)
         ) : (
