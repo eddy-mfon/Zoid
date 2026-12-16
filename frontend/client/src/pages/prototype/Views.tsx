@@ -35,7 +35,6 @@ export const LandingTop: React.FC = () => {
     <div className="top">
       <Logo onClick={() => go("communities")} />
       <nav>
-        <span onClick={() => go("archives")}>Archives</span>
         <span onClick={() => auth("in")}>Sign in</span>
         <button className="btn" onClick={() => auth("up")}>
           Tell your story
@@ -46,7 +45,7 @@ export const LandingTop: React.FC = () => {
 };
 
 export const LandingView: React.FC = () => {
-  const { notes, guestView, show, setShow } = useZoid();
+  const { notes, stories, cat, guestView, show, setShow } = useZoid();
 
   if (guestView === "archives") {
     return (
@@ -78,20 +77,42 @@ export const LandingView: React.FC = () => {
     );
   }
 
+  const filteredStories = stories.filter(
+    (s) => cat === "All" || s.cat === cat
+  );
+  const filteredNotes = notes.filter((p) => cat === "All" || p.sp === cat);
+
   return (
     <>
       <LandingTop />
       <Hero />
       <Pills />
+      <div className="land-sec">
+        <h2>Archives</h2>
+        <span>{filteredStories.length} stories</span>
+      </div>
+      <div className="grid" style={{ paddingBottom: "24px" }}>
+        {filteredStories.length > 0 ? (
+          filteredStories.map((s) => <StoryCard key={s.id} s={s} />)
+        ) : (
+          <p style={{ color: "var(--mute)" }}>No stories in this sport yet.</p>
+        )}
+      </div>
+      <div className="land-sec">
+        <h2>Community</h2>
+        <span>{filteredNotes.length} posts</span>
+      </div>
       <div
         className="grid"
-        style={show < notes.length ? { paddingBottom: "18px" } : undefined}
+        style={show < filteredNotes.length ? { paddingBottom: "18px" } : undefined}
       >
-        {notes.slice(0, show).map((p) => (
-          <NoteCard key={p.id} p={p} />
-        ))}
+        {filteredNotes.length > 0 ? (
+          filteredNotes.slice(0, show).map((p) => <NoteCard key={p.id} p={p} />)
+        ) : (
+          <p style={{ color: "var(--mute)" }}>No posts in this sport yet.</p>
+        )}
       </div>
-      {show < notes.length && (
+      {show < filteredNotes.length && (
         <div style={{ padding: "0 35px 100px", textAlign: "center" }}>
           <button
             className="btn grey"
@@ -178,7 +199,10 @@ export const StoryView: React.FC = () => {
       {signed && <MobileTop />}
       <div className="art">
         <div className="hd" style={{ paddingTop: 0 }}>
-          <span style={{ cursor: "pointer" }} onClick={() => go("archives")}>
+          <span
+            style={{ cursor: "pointer" }}
+            onClick={() => go(signed ? "archives" : "communities")}
+          >
             <Icon name="back" />
           </span>
         </div>

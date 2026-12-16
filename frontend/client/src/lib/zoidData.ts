@@ -78,19 +78,30 @@ export interface UserState {
   email?: string;
 }
 
-export const CATS = [
-  "All",
-  "Football",
-  "Basketball",
-  "Tennis",
-  "Table Tennis",
-  "Athletics",
-  "Boxing",
-  "Cricket",
-  "Rugby",
-  "Volleyball",
-  "Golf",
-] as const;
+export const SPORTS: [string, string][] = [
+  ["Football", "\u26bd"],
+  ["Basketball", "\ud83c\udfc0"],
+  ["Tennis", "\ud83c\udfbe"],
+  ["Table Tennis", "\ud83c\udfd3"],
+  ["Athletics", "\ud83c\udfc3"],
+  ["Boxing", "\ud83e\udd4a"],
+  ["Cricket", "\ud83c\udfcf"],
+  ["Rugby", "\ud83c\udfc9"],
+  ["Volleyball", "\ud83c\udfd0"],
+  ["Golf", "\u26f3"],
+  ["Swimming", "\ud83c\udfca"],
+  ["Baseball", "\u26be"],
+  ["Formula 1", "\ud83c\udfce\ufe0f"],
+  ["Cycling", "\ud83d\udeb4"],
+  ["Badminton", "\ud83c\udff8"],
+  ["Hockey", "\ud83c\udfd2"],
+  ["Wrestling", "\ud83e\udd3c"],
+  ["Gymnastics", "\ud83e\udd38"],
+  ["MMA", "\ud83e\udd4b"],
+  ["Handball", "\ud83e\udd3e"],
+];
+
+export const CATS = ["All", ...SPORTS.map(([name]) => name)] as const;
 
 export const G = [
   "linear-gradient(135deg,#3a4a3c,#9aa27a)",
@@ -166,29 +177,6 @@ export const ATH: MemberProfile[] = [
     q: "23 Grand Slam singles titles.",
     photo: "/athletes/Zz3h1K8jQArT1Eo__20220605_RG_PB1_7372.png",
   },
-];
-
-export const SPORTS: [string, string][] = [
-  ["Football", "\u26bd"],
-  ["Basketball", "\ud83c\udfc0"],
-  ["Tennis", "\ud83c\udfbe"],
-  ["Table Tennis", "\ud83c\udfd3"],
-  ["Athletics", "\ud83c\udfc3"],
-  ["Boxing", "\ud83e\udd4a"],
-  ["Cricket", "\ud83c\udfcf"],
-  ["Rugby", "\ud83c\udfc9"],
-  ["Volleyball", "\ud83c\udfd0"],
-  ["Golf", "\u26f3"],
-  ["Swimming", "\ud83c\udfca"],
-  ["Baseball", "\u26be"],
-  ["Formula 1", "\ud83c\udfce\ufe0f"],
-  ["Cycling", "\ud83d\udeb4"],
-  ["Badminton", "\ud83c\udff8"],
-  ["Hockey", "\ud83c\udfd2"],
-  ["Wrestling", "\ud83e\udd3c"],
-  ["Gymnastics", "\ud83e\udd38"],
-  ["MMA", "\ud83e\udd4b"],
-  ["Handball", "\ud83e\udd3e"],
 ];
 
 export const NAV: [ViewName, string][] = [

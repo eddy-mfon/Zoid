@@ -53,7 +53,9 @@ export const AuthModal: React.FC = () => {
             <button className="btn" onClick={signIn}>
               Continue
             </button>
-            <p onClick={() => auth("up")}>New here? Tell your story</p>
+            <p onClick={() => auth("up")}>
+              New here? <span className="auth-link">Tell your story</span>
+            </p>
           </>
         ) : (
           <>
@@ -138,7 +140,7 @@ export const AuthModal: React.FC = () => {
               </p>
             ) : (
               <p onClick={() => auth("in")}>
-                Already have an account? Sign in
+                Already have an account? <span className="auth-link">Sign in</span>
               </p>
             )}
           </>
