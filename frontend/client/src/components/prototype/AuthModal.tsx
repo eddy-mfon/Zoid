@@ -1,0 +1,149 @@
+import React from "react";
+import { useZoid } from "@/contexts/ZoidPrototypeContext";
+import { SPORTS } from "@/lib/zoidData";
+import { Logo } from "./Shared";
+
+export const AuthModal: React.FC = () => {
+  const {
+    authMode,
+    setAuthMode,
+    auth,
+    signIn,
+    ob,
+    setOb,
+    nextStep,
+    toggleSport,
+  } = useZoid();
+
+  if (!authMode) return null;
+
+  const headings = [
+    "What should we call you?",
+    "Secure your account",
+    "Pick your favorite sports",
+  ];
+  const hd = headings[ob.step - 1];
+
+  return (
+    <div
+      className="modal"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) setAuthMode(false);
+      }}
+    >
+      <div
+        style={
+          authMode === "up" && ob.step === 3 ? { maxWidth: "470px" } : undefined
+        }
+      >
+        <button
+          className="modal-close"
+          type="button"
+          aria-label="Close"
+          onClick={() => setAuthMode(false)}
+        >
+          &times;
+        </button>
+        <Logo centered />
+        {authMode === "in" ? (
+          <>
+            <h2>Sign in to Zoid</h2>
+            <input type="email" placeholder="Email" />
+            <input type="password" placeholder="Password" />
+            <button className="btn" onClick={signIn}>
+              Continue
+            </button>
+            <p onClick={() => auth("up")}>New here? Tell your story</p>
+          </>
+        ) : (
+          <>
+            <div className="sd">
+              {[1, 2, 3].map((i) => (
+                <i key={i} className={i <= ob.step ? "on" : undefined} />
+              ))}
+            </div>
+            <h2>{hd}</h2>
+            {ob.step === 1 ? (
+              <>
+                <input
+                  placeholder="Name"
+                  value={ob.name}
+                  onChange={(e) =>
+                    setOb((prev) => ({ ...prev, name: e.target.value }))
+                  }
+                />
+                <input
+                  placeholder="User tag, e.g. @eddy"
+                  value={ob.tag}
+                  onChange={(e) =>
+                    setOb((prev) => ({ ...prev, tag: e.target.value }))
+                  }
+                />
+              </>
+            ) : ob.step === 2 ? (
+              <>
+                <input
+                  type="email"
+                  placeholder="Email"
+                  value={ob.email}
+                  onChange={(e) =>
+                    setOb((prev) => ({ ...prev, email: e.target.value }))
+                  }
+                />
+                <input
+                  type="password"
+                  placeholder="Password"
+                  value={ob.pw}
+                  onChange={(e) =>
+                    setOb((prev) => ({ ...prev, pw: e.target.value }))
+                  }
+                />
+                <input
+                  type="password"
+                  placeholder="Confirm password"
+                  value={ob.pw2}
+                  onChange={(e) =>
+                    setOb((prev) => ({ ...prev, pw2: e.target.value }))
+                  }
+                />
+              </>
+            ) : (
+              <div className="sg">
+                {SPORTS.map(([name, emoji]) => (
+                  <button
+                    key={name}
+                    className={`chp${ob.sports.includes(name) ? " on" : ""}`}
+                    onClick={() => toggleSport(name)}
+                  >
+                    {emoji} {name}
+                  </button>
+                ))}
+              </div>
+            )}
+            {ob.err && <div className="err">{ob.err}</div>}
+            <button className="btn" onClick={nextStep}>
+              {ob.step < 3 ? "Next" : "Finish"}
+            </button>
+            {ob.step > 1 ? (
+              <p
+                onClick={() =>
+                  setOb((prev) => ({
+                    ...prev,
+                    step: (prev.step - 1) as 1 | 2 | 3,
+                    err: "",
+                  }))
+                }
+              >
+                Back
+              </p>
+            ) : (
+              <p onClick={() => auth("in")}>
+                Already have an account? Sign in
+              </p>
+            )}
+          </>
+        )}
+      </div>
+    </div>
+  );
+};

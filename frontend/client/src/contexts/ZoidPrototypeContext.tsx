@@ -1,0 +1,580 @@
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { useLocation } from "wouter";
+import {
+  createInitialStore,
+  FeedItem,
+  NoteItem,
+  ReplyItem,
+  StoryItem,
+  UserState,
+  ViewName,
+} from "@/lib/zoidData";
+
+export type AuthMode = false | "in" | "up";
+export type GuestView = "landing" | "archives" | "story" | "note";
+
+export interface OnboardingState {
+  step: 1 | 2 | 3;
+  name: string;
+  tag: string;
+  email: string;
+  pw: string;
+  pw2: string;
+  sports: string[];
+  err: string;
+}
+
+export interface EditProfileDraft {
+  name: string;
+  bio: string;
+  cover: string;
+  avatar: string | null;
+}
+
+export interface WriteDraft {
+  t: string;
+  s: string;
+  cat: string;
+  b: string;
+}
+
+interface ZoidContextValue {
+  signed: boolean;
+  setSigned: React.Dispatch<React.SetStateAction<boolean>>;
+  guestView: GuestView;
+  setGuestView: React.Dispatch<React.SetStateAction<GuestView>>;
+  view: ViewName;
+  idx: number;
+  cat: string;
+  setCat: (cat: string) => void;
+  authMode: AuthMode;
+  setAuthMode: (mode: AuthMode) => void;
+  ptab: "notes" | "archives";
+  setPtab: (tab: "notes" | "archives") => void;
+  slide: number;
+  setSlide: (slide: number) => void;
+  draft: string;
+  setDraft: (draft: string) => void;
+  pimg: string | null;
+  setPimg: (img: string | null) => void;
+  plink: string | null;
+  setPlink: (link: string | null) => void;
+  emo: boolean;
+  setEmo: React.Dispatch<React.SetStateAction<boolean>>;
+  show: number;
+  setShow: React.Dispatch<React.SetStateAction<number>>;
+  rd: string;
+  setRd: (rd: string) => void;
+  rt: number | null;
+  setRt: (rt: number | null) => void;
+  edit: boolean;
+  setEdit: (edit: boolean) => void;
+  ed: EditProfileDraft | null;
+  setEd: React.Dispatch<React.SetStateAction<EditProfileDraft | null>>;
+  settings: { n: boolean; d: boolean };
+  toggleSetting: (key: "n" | "d") => void;
+  dark: boolean;
+  toggleDark: () => void;
+  sports: string[];
+  w: WriteDraft;
+  setW: React.Dispatch<React.SetStateAction<WriteDraft>>;
+  ob: OnboardingState;
+  setOb: React.Dispatch<React.SetStateAction<OnboardingState>>;
+  user: UserState;
+  notes: NoteItem[];
+  stories: StoryItem[];
+  reg: Record<number, FeedItem>;
+  toastMessage: string | null;
+  authorName: (o: { a: string; me?: boolean }) => string;
+  rank: <T extends { sp?: string; cat?: string }>(list: T[]) => T[];
+  auth: (m: "in" | "up") => void;
+  signIn: () => void;
+  signOut: () => void;
+  nextStep: () => void;
+  toggleSport: (sport: string) => void;
+  openEdit: () => void;
+  saveProfile: () => void;
+  go: (v: ViewName, id?: number) => void;
+  openItem: (id: number) => void;
+  lk: (id: number) => void;
+  addReply: (id: number) => void;
+  share: () => void;
+  toast: (m: string) => void;
+  post: () => void;
+  publish: () => void;
+}
+
+const ZoidPrototypeContext = createContext<ZoidContextValue | null>(null);
+
+const initialOb = (): OnboardingState => ({
+  step: 1,
+  name: "",
+  tag: "",
+  email: "",
+  pw: "",
+  pw2: "",
+  sports: [],
+  err: "",
+});
+
+function viewToPath(v: ViewName, id?: number): string {
+  switch (v) {
+    case "communities":
+      return "/communities";
+    case "archives":
+      return "/archives";
+    case "story":
+      return `/archives/${id || 0}`;
+    case "write":
+      return "/archives/new";
+    case "events":
+      return "/events";
+    case "profile":
+      return "/profile";
+    case "more":
+      return "/more";
+    case "settings":
+      return "/more/settings";
+    case "about":
+      return "/more/about";
+    case "note":
+      return `/note/${id || 0}`;
+  }
+}
+
+export const ZoidPrototypeProvider: React.FC<{ children: React.ReactNode }> = ({
+  children,
+}) => {
+  const initial = useMemo(() => createInitialStore(), []);
+  const nextIdRef = useRef<number>(initial.nextId);
+  const regRef = useRef<Record<number, FeedItem>>(initial.REG);
+  const toastTimerRef = useRef<number | null>(null);
+
+  const [, setLocation] = useLocation();
+
+  const [signed, setSigned] = useState(false);
+  const [guestView, setGuestView] = useState<GuestView>("landing");
+  const [view, setView] = useState<ViewName>("communities");
+  const [idx, setIdx] = useState(0);
+  const [cat, setCat] = useState("All");
+  const [authMode, setAuthMode] = useState<AuthMode>(false);
+  const [ptab, setPtab] = useState<"notes" | "archives">("notes");
+  const [slide, setSlide] = useState(0);
+  const [draft, setDraft] = useState("");
+  const [pimg, setPimg] = useState<string | null>(null);
+  const [plink, setPlink] = useState<string | null>(null);
+  const [emo, setEmo] = useState(false);
+  const [show, setShow] = useState(12);
+  const [rd, setRd] = useState("");
+  const [rt, setRt] = useState<number | null>(null);
+  const [edit, setEdit] = useState(false);
+  const [ed, setEd] = useState<EditProfileDraft | null>(null);
+  const [settings, setSettings] = useState({ n: true, d: false });
+  const [dark, setDark] = useState(true);
+  const [sports, setSports] = useState<string[]>([]);
+  const [w, setW] = useState<WriteDraft>({ t: "", s: "", cat: "Football", b: "" });
+  const [ob, setOb] = useState<OnboardingState>(initialOb);
+  const [user, setUser] = useState<UserState>(initial.initialUser);
+  const [notes, setNotes] = useState<NoteItem[]>(initial.NOTES);
+  const [stories, setStories] = useState<StoryItem[]>(initial.STORIES);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [, setVersion] = useState(0);
+
+  const bump = useCallback(() => setVersion((v) => v + 1), []);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = dark ? "dark" : "light";
+  }, [dark]);
+
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      if (!signed && !authMode) {
+        setSlide((s) => 1 - s);
+      }
+    }, 5000);
+    return () => window.clearInterval(id);
+  }, [signed, authMode]);
+
+  const toast = useCallback((m: string) => {
+    setToastMessage(m);
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = window.setTimeout(() => {
+      setToastMessage(null);
+      toastTimerRef.current = null;
+    }, 1800);
+  }, []);
+
+  const authorName = useCallback(
+    (o: { a: string; me?: boolean }) => (o.me ? user.name : o.a),
+    [user.name]
+  );
+
+  const rank = useCallback(
+    <T extends { sp?: string; cat?: string }>(list: T[]): T[] => {
+      if (!sports.length) return list;
+      return [...list].sort((a, b) => {
+        const bMatch = sports.includes((b.sp || b.cat) ?? "") ? 1 : 0;
+        const aMatch = sports.includes((a.sp || a.cat) ?? "") ? 1 : 0;
+        return bMatch - aMatch;
+      });
+    },
+    [sports]
+  );
+
+  const auth = useCallback((m: "in" | "up") => {
+    setAuthMode(m);
+  }, []);
+
+  const go = useCallback(
+    (v: ViewName, id?: number) => {
+      if (!signed) {
+        if (v === "archives") {
+          setGuestView("archives");
+          setRt(null);
+          setRd("");
+          setLocation("/archives");
+          window.scrollTo(0, 0);
+          return;
+        }
+        if (v === "story") {
+          setGuestView("story");
+          setIdx(id || 0);
+          setRt(null);
+          setRd("");
+          setLocation(`/archives/${id || 0}`);
+          window.scrollTo(0, 0);
+          return;
+        }
+        if (v === "note") {
+          setGuestView("note");
+          setIdx(id || 0);
+          setRt(null);
+          setRd("");
+          setLocation(`/note/${id || 0}`);
+          window.scrollTo(0, 0);
+          return;
+        }
+        if (v === "communities") {
+          setGuestView("landing");
+          setRt(null);
+          setRd("");
+          setLocation("/");
+          window.scrollTo(0, 0);
+          return;
+        }
+        auth("up");
+        return;
+      }
+      setView(v);
+      setIdx(id || 0);
+      setRt(null);
+      setRd("");
+      setLocation(viewToPath(v, id));
+      window.scrollTo(0, 0);
+    },
+    [signed, setLocation, auth]
+  );
+
+  const signIn = useCallback(() => {
+    setSigned(true);
+    setAuthMode(false);
+    setView("communities");
+    setLocation("/communities");
+    window.scrollTo(0, 0);
+  }, [setLocation]);
+
+  const signOut = useCallback(() => {
+    setSigned(false);
+    setGuestView("landing");
+    setView("communities");
+    setLocation("/");
+    window.scrollTo(0, 0);
+  }, [setLocation]);
+
+  const toggleSport = useCallback((sport: string) => {
+    setOb((prev) => {
+      const exists = prev.sports.includes(sport);
+      const nextSports = exists
+        ? prev.sports.filter((s) => s !== sport)
+        : [...prev.sports, sport];
+      return { ...prev, sports: nextSports };
+    });
+  }, []);
+
+  const nextStep = useCallback(() => {
+    let err = "";
+    if (ob.step === 1) {
+      if (!ob.name.trim() || !ob.tag.trim().replace(/^@*/, "")) {
+        err = "Add your name and a user tag.";
+      }
+    } else if (ob.step === 2) {
+      if (!/^\S+@\S+\.\S+$/.test(ob.email.trim())) {
+        err = "Enter a valid email.";
+      } else if (ob.pw.length < 6) {
+        err = "Password needs at least 6 characters.";
+      } else if (ob.pw !== ob.pw2) {
+        err = "Passwords do not match.";
+      }
+    } else if (!ob.sports.length) {
+      err = "Pick at least one sport.";
+    }
+
+    if (err) {
+      setOb((prev) => ({ ...prev, err }));
+      return;
+    }
+
+    if (ob.step < 3) {
+      setOb((prev) => ({ ...prev, err: "", step: (prev.step + 1) as 1 | 2 | 3 }));
+      return;
+    }
+
+    setUser((prev) => ({
+      ...prev,
+      name: ob.name.trim(),
+      tag: "@" + ob.tag.trim().replace(/^@*/, "").replace(/\s+/g, ""),
+      email: ob.email.trim(),
+    }));
+    setSports(ob.sports.slice());
+    setOb(initialOb());
+    signIn();
+  }, [ob, signIn]);
+
+  const openEdit = useCallback(() => {
+    setEd({
+      name: user.name,
+      bio: user.bio,
+      cover: user.cover,
+      avatar: user.avatar,
+    });
+    setEdit(true);
+  }, [user]);
+
+  const saveProfile = useCallback(() => {
+    if (!ed) return;
+    setUser((prev) => ({
+      ...prev,
+      name: ed.name.trim() || prev.name,
+      bio: ed.bio,
+      cover: ed.cover,
+      avatar: ed.avatar,
+    }));
+    setEdit(false);
+  }, [ed]);
+
+  const openItem = useCallback(
+    (id: number) => {
+      const item = regRef.current[id];
+      if (!item) return;
+      go(item.k === "s" ? "story" : "note", id);
+    },
+    [go]
+  );
+
+  const lk = useCallback(
+    (id: number) => {
+      if (!signed) {
+        auth("up");
+        return;
+      }
+      const item = regRef.current[id];
+      if (!item) return;
+      item.liked = !item.liked;
+      item.l += item.liked ? 1 : -1;
+      bump();
+    },
+    [signed, auth, bump]
+  );
+
+  const addReply = useCallback(
+    (id: number) => {
+      if (!signed) {
+        auth("up");
+        return;
+      }
+      const t = rd.trim();
+      if (!t) return;
+      const parent = regRef.current[id];
+      if (!parent) return;
+      const newReply: ReplyItem = {
+        id: ++nextIdRef.current,
+        k: "r",
+        a: user.name,
+        c: user.c,
+        t,
+        l: 0,
+        liked: false,
+        me: true,
+        replies: [],
+      };
+      regRef.current[newReply.id] = newReply;
+      parent.replies = [...parent.replies, newReply];
+      setRd("");
+      setRt(null);
+      bump();
+    },
+    [signed, auth, rd, user.name, user.c, bump]
+  );
+
+  const share = useCallback(() => {
+    try {
+      navigator.clipboard.writeText(window.location.href);
+    } catch {
+      /* ignore */
+    }
+    toast("Link copied");
+  }, [toast]);
+
+  const post = useCallback(() => {
+    const t = draft.trim();
+    if (!t && !pimg) return;
+    const newNote: NoteItem = {
+      id: ++nextIdRef.current,
+      k: "n",
+      me: true,
+      a: user.name,
+      c: user.c,
+      t,
+      l: 0,
+      liked: false,
+      replies: [],
+    };
+    if (pimg) newNote.photo = pimg;
+    if (plink && plink.trim()) {
+      const u = plink.trim();
+      newNote.e = [u.replace(/^https?:\/\//, "").split("/")[0], u];
+    }
+    regRef.current[newNote.id] = newNote;
+    setNotes((prev) => [newNote, ...prev]);
+    setDraft("");
+    setPimg(null);
+    setPlink(null);
+    setEmo(false);
+  }, [draft, pimg, plink, user.name, user.c]);
+
+  const publish = useCallback(() => {
+    if (!w.t.trim() || !w.b.trim()) {
+      toast("Add a title and your story");
+      return;
+    }
+    const ps = w.b.split(/\n+/);
+    const newStory: StoryItem = {
+      id: ++nextIdRef.current,
+      k: "s",
+      me: true,
+      t: w.t,
+      s: w.s,
+      a: user.name,
+      c: user.c,
+      d: "Dec 16",
+      cat: w.cat,
+      l: 0,
+      liked: false,
+      min: Math.max(1, Math.round(w.b.split(/\s+/).length / 200)),
+      body: ps,
+      replies: [],
+    };
+    regRef.current[newStory.id] = newStory;
+    setStories((prev) => [newStory, ...prev]);
+    setW({ t: "", s: "", cat: "Football", b: "" });
+    go("archives");
+  }, [w, user.name, user.c, toast, go]);
+
+  const toggleSetting = useCallback((key: "n" | "d") => {
+    setSettings((prev) => ({ ...prev, [key]: !prev[key] }));
+  }, []);
+
+  const toggleDark = useCallback(() => {
+    setDark((prev) => !prev);
+  }, []);
+
+  const value: ZoidContextValue = {
+    signed,
+    setSigned,
+    guestView,
+    setGuestView,
+    view,
+    idx,
+    cat,
+    setCat,
+    authMode,
+    setAuthMode,
+    ptab,
+    setPtab,
+    slide,
+    setSlide,
+    draft,
+    setDraft,
+    pimg,
+    setPimg,
+    plink,
+    setPlink,
+    emo,
+    setEmo,
+    show,
+    setShow,
+    rd,
+    setRd,
+    rt,
+    setRt,
+    edit,
+    setEdit,
+    ed,
+    setEd,
+    settings,
+    toggleSetting,
+    dark,
+    toggleDark,
+    sports,
+    w,
+    setW,
+    ob,
+    setOb,
+    user,
+    notes,
+    stories,
+    reg: regRef.current,
+    toastMessage,
+    authorName,
+    rank,
+    auth,
+    signIn,
+    signOut,
+    nextStep,
+    toggleSport,
+    openEdit,
+    saveProfile,
+    go,
+    openItem,
+    lk,
+    addReply,
+    share,
+    toast,
+    post,
+    publish,
+  };
+
+  return (
+    <ZoidPrototypeContext.Provider value={value}>
+      {children}
+    </ZoidPrototypeContext.Provider>
+  );
+};
+
+export function useZoid(): ZoidContextValue {
+  const ctx = useContext(ZoidPrototypeContext);
+  if (!ctx) {
+    throw new Error("useZoid must be used inside ZoidPrototypeProvider");
+  }
+  return ctx;
+}

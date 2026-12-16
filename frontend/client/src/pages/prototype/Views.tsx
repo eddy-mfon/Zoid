@@ -1,0 +1,683 @@
+import React, { useRef } from "react";
+import { useZoid } from "@/contexts/ZoidPrototypeContext";
+import {
+  CATS,
+  countReplies,
+  COVERS,
+  DEF,
+  NoteItem,
+  StoryItem,
+} from "@/lib/zoidData";
+import { Hero } from "@/components/prototype/Hero";
+import { Icon } from "@/components/prototype/Icon";
+import {
+  Acts,
+  Av,
+  Composer,
+  Footer,
+  Logo,
+  Media,
+  MobileTop,
+  NoteCard,
+  pickImageFile,
+  Pills,
+  Replies,
+  ReplyInput,
+  Sidebar,
+  StoryCard,
+  TabBar,
+} from "@/components/prototype/Shared";
+
+export const LandingTop: React.FC = () => {
+  const { auth, go } = useZoid();
+
+  return (
+    <div className="top">
+      <Logo onClick={() => go("communities")} />
+      <nav>
+        <span onClick={() => go("archives")}>Archives</span>
+        <span onClick={() => auth("in")}>Sign in</span>
+        <button className="btn" onClick={() => auth("up")}>
+          Tell your story
+        </button>
+      </nav>
+    </div>
+  );
+};
+
+export const LandingView: React.FC = () => {
+  const { notes, guestView, show, setShow } = useZoid();
+
+  if (guestView === "archives") {
+    return (
+      <>
+        <LandingTop />
+        <ArchivesView />
+        <Footer />
+      </>
+    );
+  }
+
+  if (guestView === "story") {
+    return (
+      <>
+        <LandingTop />
+        <StoryView />
+        <Footer />
+      </>
+    );
+  }
+
+  if (guestView === "note") {
+    return (
+      <>
+        <LandingTop />
+        <NoteView />
+        <Footer />
+      </>
+    );
+  }
+
+  return (
+    <>
+      <LandingTop />
+      <Hero />
+      <Pills />
+      <div
+        className="grid"
+        style={show < notes.length ? { paddingBottom: "18px" } : undefined}
+      >
+        {notes.slice(0, show).map((p) => (
+          <NoteCard key={p.id} p={p} />
+        ))}
+      </div>
+      {show < notes.length && (
+        <div style={{ padding: "0 35px 100px", textAlign: "center" }}>
+          <button
+            className="btn grey"
+            style={{ padding: "12px 24px" }}
+            onClick={() => setShow((s) => s + 6)}
+          >
+            Load more posts
+          </button>
+        </div>
+      )}
+      <Footer />
+    </>
+  );
+};
+
+export const CommunitiesView: React.FC = () => {
+  const { sports, rank, notes, show, setShow } = useZoid();
+  const ranked = rank(notes);
+
+  return (
+    <div className="main col">
+      <MobileTop />
+      <div className="hd">Communities</div>
+      {sports.length > 0 && (
+        <div className="sub">Picked for the sports you follow</div>
+      )}
+      <Composer />
+      {ranked.slice(0, show).map((p) => (
+        <NoteCard key={p.id} p={p} />
+      ))}
+      {show < notes.length && (
+        <button
+          className="btn grey"
+          style={{ width: "100%", padding: "12px" }}
+          onClick={() => setShow((s) => s + 6)}
+        >
+          Load more posts
+        </button>
+      )}
+    </div>
+  );
+};
+
+export const ArchivesView: React.FC = () => {
+  const { signed, rank, stories, cat, go } = useZoid();
+  const list = rank(stories.filter((s) => cat === "All" || s.cat === cat));
+
+  return (
+    <div className="main">
+      {signed && <MobileTop />}
+      <div className="hd" style={{ padding: "16px 35px 0" }}>
+        Archives
+      </div>
+      <Pills />
+      <div
+        className="grid"
+        style={show < notes.length ? { paddingBottom: "18px" } : undefined}
+      >
+        {list.length > 0 ? (
+          list.map((s) => <StoryCard key={s.id} s={s} />)
+        ) : (
+          <p style={{ color: "var(--mute)" }}>No stories in this sport yet.</p>
+        )}
+      </div>
+      <button className="fab" onClick={() => go("write")}>
+        <Icon name="plus" />
+        <span>Tell your story</span>
+      </button>
+    </div>
+  );
+};
+
+export const StoryView: React.FC = () => {
+  const { signed, reg, idx, stories, authorName, go, rt, rd } = useZoid();
+  const s = reg[idx] as StoryItem | undefined;
+  if (!s) return null;
+
+  const otherStories = stories.filter(
+    (x) => authorName(x) === authorName(s) && x.id !== s.id
+  );
+
+  return (
+    <div className="main">
+      {signed && <MobileTop />}
+      <div className="art">
+        <div className="hd" style={{ paddingTop: 0 }}>
+          <span style={{ cursor: "pointer" }} onClick={() => go("archives")}>
+            <Icon name="back" />
+          </span>
+        </div>
+        <h1>{s.t}</h1>
+        <h2>{s.s}</h2>
+        <div className="row" style={{ marginBottom: "22px" }}>
+          <Av c={s.c} s={40} />
+          <div>
+            <b>{authorName(s)}</b>
+            <br />
+            <small style={{ color: "var(--mute)" }}>
+              {s.d} {"\u00b7"} {s.min} min read
+            </small>
+          </div>
+        </div>
+        <div className="body">
+          {(s.body || DEF).map((p, i) => (
+            <p key={i}>{p}</p>
+          ))}
+        </div>
+        <Acts item={s} />
+        <div className="stat">
+          <span>
+            {s.l} Likes {"\u00b7"} {countReplies(s)} Replies
+          </span>
+        </div>
+        <ReplyInput id={s.id} placeholder="Write a reply" value={rt ? "" : rd} />
+        <div>
+          <Replies item={s} />
+        </div>
+        {otherStories.length > 0 && (
+          <div className="moreby">
+            <h3>More from {authorName(s)}</h3>
+            <div className="mf">
+              {otherStories.map((st) => (
+                <StoryCard key={st.id} s={st} />
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+export const WriteView: React.FC = () => {
+  const { go, w, setW, publish } = useZoid();
+
+  return (
+    <div className="main">
+      <MobileTop />
+      <div className="art">
+        <div className="hd" style={{ paddingTop: 0 }}>
+          <span style={{ cursor: "pointer" }} onClick={() => go("archives")}>
+            <Icon name="back" />
+          </span>
+          Tell your story
+        </div>
+        <input
+          className="inp"
+          placeholder="Title"
+          value={w.t}
+          onChange={(e) => setW((prev) => ({ ...prev, t: e.target.value }))}
+        />
+        <input
+          className="inp"
+          placeholder="Subtitle"
+          value={w.s}
+          onChange={(e) => setW((prev) => ({ ...prev, s: e.target.value }))}
+        />
+        <select
+          className="inp"
+          value={w.cat}
+          onChange={(e) => setW((prev) => ({ ...prev, cat: e.target.value }))}
+        >
+          {CATS.slice(1).map((c) => (
+            <option key={c} value={c}>
+              {c}
+            </option>
+          ))}
+        </select>
+        <textarea
+          className="inp"
+          style={{ minHeight: "260px", font: "19px/1.7 var(--serif)" }}
+          placeholder="Write your story..."
+          value={w.b}
+          onChange={(e) => setW((prev) => ({ ...prev, b: e.target.value }))}
+        />
+        <button
+          className="btn"
+          style={{ padding: "12px 22px" }}
+          onClick={publish}
+        >
+          Publish
+        </button>
+      </div>
+    </div>
+  );
+};
+
+export const EventsView: React.FC = () => (
+  <div className="main">
+    <MobileTop />
+    <div className="empty">
+      <Icon name="events" />
+      <h2>Coming soon</h2>
+      <p>Events are on the way. Check back soon.</p>
+    </div>
+  </div>
+);
+
+const EditPanel: React.FC = () => {
+  const { ed, setEd, user, saveProfile, setEdit } = useZoid();
+  const coverRef = useRef<HTMLInputElement>(null);
+  const avatarRef = useRef<HTMLInputElement>(null);
+
+  if (!ed) return null;
+
+  return (
+    <div className="box">
+      <h3>Edit profile</h3>
+      <input
+        className="inp"
+        value={ed.name}
+        onChange={(e) =>
+          setEd((prev) => (prev ? { ...prev, name: e.target.value } : prev))
+        }
+        placeholder="Name"
+      />
+      <input
+        className="inp"
+        value={ed.bio}
+        onChange={(e) =>
+          setEd((prev) => (prev ? { ...prev, bio: e.target.value } : prev))
+        }
+        placeholder="Bio"
+      />
+      <h3>Cover</h3>
+      <div className="cvp" style={{ background: ed.cover }} />
+      <div className="swat">
+        {COVERS.map((c, i) => (
+          <i
+            key={i}
+            style={{ background: c }}
+            onClick={() =>
+              setEd((prev) => (prev ? { ...prev, cover: c } : prev))
+            }
+          />
+        ))}
+        <button
+          className="btn grey up"
+          onClick={() => coverRef.current?.click()}
+        >
+          <Icon name="upload" />
+          Upload
+        </button>
+      </div>
+      <h3 style={{ marginTop: "16px" }}>Profile picture</h3>
+      <div className="row">
+        <div
+          className="pvav"
+          style={
+            ed.avatar
+              ? { background: `url(${ed.avatar}) center/cover` }
+              : undefined
+          }
+        >
+          {!ed.avatar && <Av c={user.c} s={84} />}
+        </div>
+        <button
+          className="btn grey up"
+          onClick={() => avatarRef.current?.click()}
+        >
+          <Icon name="upload" />
+          Upload photo
+        </button>
+      </div>
+      <input
+        ref={coverRef}
+        id="cf"
+        type="file"
+        accept="image/*"
+        hidden
+        onChange={(e) =>
+          pickImageFile(e, (v) =>
+            setEd((prev) =>
+              prev ? { ...prev, cover: `url(${v}) center/cover` } : prev
+            )
+          )
+        }
+      />
+      <input
+        ref={avatarRef}
+        id="af"
+        type="file"
+        accept="image/*"
+        hidden
+        onChange={(e) =>
+          pickImageFile(e, (v) =>
+            setEd((prev) => (prev ? { ...prev, avatar: v } : prev))
+          )
+        }
+      />
+      <div className="row" style={{ marginTop: "16px" }}>
+        <button className="btn" onClick={saveProfile}>
+          Save
+        </button>
+        <button className="btn grey" onClick={() => setEdit(false)}>
+          Cancel
+        </button>
+      </div>
+    </div>
+  );
+};
+
+export const ProfileView: React.FC = () => {
+  const { ptab, setPtab, notes, stories, user, openEdit, edit, ed } = useZoid();
+  const isNotes = ptab === "notes";
+  const myNotes = notes.filter((x) => x.me);
+  const myStories = stories.filter((x) => x.me);
+
+  return (
+    <div className="main col">
+      <MobileTop />
+      <div className="ban" style={{ background: user.cover }} />
+      <div
+        className="pav"
+        style={
+          user.avatar
+            ? { background: `url(${user.avatar}) center/cover` }
+            : undefined
+        }
+      >
+        {!user.avatar && <Av c={user.c} s={88} />}
+      </div>
+      <div className="pinfo">
+        <div className="row">
+          <div style={{ flex: 1 }}>
+            <h2>{user.name}</h2>
+            <div style={{ color: "var(--mute)" }}>
+              {user.tag} {"\u00b7"} Joined {user.joined}
+            </div>
+          </div>
+          <button className="btn grey" onClick={openEdit}>
+            Edit profile
+          </button>
+        </div>
+        <p>{user.bio}</p>
+        <div className="pst">
+          <span>
+            <b>{myStories.length}</b> Archives
+          </span>
+          <span>
+            <b>{myNotes.length}</b> Notes
+          </span>
+        </div>
+      </div>
+      {edit && ed && <EditPanel />}
+      <div className="ptabs">
+        <button
+          className={isNotes ? "on" : undefined}
+          onClick={() => setPtab("notes")}
+        >
+          Notes
+        </button>
+        <button
+          className={!isNotes ? "on" : undefined}
+          onClick={() => setPtab("archives")}
+        >
+          Archives
+        </button>
+      </div>
+      {isNotes ? (
+        myNotes.length > 0 ? (
+          myNotes.map((p) => <NoteCard key={p.id} p={p} />)
+        ) : (
+          <p className="empty">No notes yet.</p>
+        )
+      ) : myStories.length > 0 ? (
+        myStories.map((s) => <StoryCard key={s.id} s={s} />)
+      ) : (
+        <p className="empty">No archives yet.</p>
+      )}
+    </div>
+  );
+};
+
+export const MoreView: React.FC = () => {
+  const { go, signOut } = useZoid();
+
+  return (
+    <div className="main">
+      <MobileTop />
+      <div className="menu">
+        <div className="hd">More</div>
+        <div className="mgrp">
+          <button className="nav" onClick={() => go("settings")}>
+            <Icon name="settings" />
+            <span>
+              Settings<small>Notifications and your account</small>
+            </span>
+          </button>
+          <button className="nav" onClick={() => go("about")}>
+            <Icon name="about" />
+            <span>
+              About Zoid<small>Our story</small>
+            </span>
+          </button>
+        </div>
+        <div className="mgrp">
+          <button className="nav" onClick={signOut}>
+            <Icon name="out" />
+            <span>
+              Sign out<small>See you soon</small>
+            </span>
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const Toggle: React.FC<{ on: boolean; onToggle: () => void }> = ({
+  on,
+  onToggle,
+}) => (
+  <button
+    className={`tg${on ? " on" : ""}`}
+    onClick={onToggle}
+    aria-pressed={on}
+  >
+    <i />
+  </button>
+);
+
+export const SettingsView: React.FC = () => {
+  const { go, settings, toggleSetting, dark, toggleDark } = useZoid();
+
+  return (
+    <div className="main">
+      <MobileTop />
+      <div className="menu">
+        <div className="hd">
+          <span style={{ cursor: "pointer" }} onClick={() => go("more")}>
+            <Icon name="back" />
+          </span>
+          Settings
+        </div>
+        <div className="mgrp">
+          <div className="nav">
+            <Icon name="bell" />
+            <span>
+              Notifications<small>Likes, replies and new stories</small>
+            </span>
+            <Toggle on={settings.n} onToggle={() => toggleSetting("n")} />
+          </div>
+          <div className="nav">
+            <Icon name="mail" />
+            <span>
+              Email digest<small>A weekly roundup</small>
+            </span>
+            <Toggle on={settings.d} onToggle={() => toggleSetting("d")} />
+          </div>
+          <div className="nav">
+            <Icon name="moon" />
+            <span>
+              Dark mode<small>Switch between dark and light</small>
+            </span>
+            <Toggle on={dark} onToggle={toggleDark} />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export const AboutView: React.FC = () => {
+  const { go } = useZoid();
+
+  return (
+    <div className="main">
+      <MobileTop />
+      <div className="art">
+        <div className="hd" style={{ paddingTop: 0 }}>
+          <span style={{ cursor: "pointer" }} onClick={() => go("more")}>
+            <Icon name="back" />
+          </span>
+          About Zoid
+        </div>
+        <h1>Every athlete has a story.</h1>
+        <div className="body">
+          <p>
+            Zoid Archives is a home for sports communities and the stories behind
+            the games. Post quick updates in Communities. Tell the long version
+            in Archives.
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export const NoteView: React.FC = () => {
+  const { signed, reg, idx, go, authorName, rt, rd } = useZoid();
+  const p = reg[idx] as NoteItem | undefined;
+  if (!p) return null;
+
+  return (
+    <div className="main col">
+      {signed && <MobileTop />}
+      <div className="hd">
+        <span style={{ cursor: "pointer" }} onClick={() => go("communities")}>
+          <Icon name="back" />
+        </span>
+        Post
+      </div>
+      <div className="row" style={{ marginBottom: "12px" }}>
+        <Av c={p.c} s={40} />
+        <div>
+          <b>{authorName(p)}</b>
+          <br />
+          <small style={{ color: "var(--mute)" }}>7h</small>
+        </div>
+      </div>
+      <div style={{ marginBottom: "14px", fontSize: "17px" }}>{p.t}</div>
+      <Media p={p} h={280} />
+      <Acts item={p} />
+      <div className="stat">
+        <span>
+          {p.l} Likes {"\u00b7"} {countReplies(p)} Replies
+        </span>
+        <span>Dec 15 at 9:00 AM</span>
+      </div>
+      <ReplyInput id={p.id} placeholder="Write a reply" value={rt ? "" : rd} />
+      <div>
+        <Replies item={p} />
+      </div>
+    </div>
+  );
+};
+
+const NoteRight: React.FC = () => {
+  const { reg, idx, authorName, go } = useZoid();
+  const p = reg[idx] as NoteItem | undefined;
+  if (!p) return null;
+
+  return (
+    <div className="right">
+      <div className="search">
+        <Icon name="search" />
+        Search Zoid
+      </div>
+      <div className="box">
+        <h3>Relevant people</h3>
+        <div className="row">
+          <Av c={p.c} s={40} />
+          <b>{authorName(p)}</b>
+        </div>
+      </div>
+      <div className="box tc">
+        <h3 style={{ fontSize: "20px" }}>Tell your story</h3>
+        <p>Share the game that shaped you.</p>
+        <button className="btn" onClick={() => go("write")}>
+          Start writing
+        </button>
+      </div>
+    </div>
+  );
+};
+
+export const AppShellView: React.FC = () => {
+  const { view } = useZoid();
+  const cur =
+    view === "note"
+      ? "communities"
+      : view === "story" || view === "write"
+      ? "archives"
+      : view === "settings" || view === "about"
+      ? "more"
+      : view;
+  const isNote = view === "note";
+
+  return (
+    <>
+      <div className={`shell${isNote ? "" : " wide"}`}>
+        <Sidebar cur={cur} />
+        {view === "communities" && <CommunitiesView />}
+        {view === "archives" && <ArchivesView />}
+        {view === "story" && <StoryView />}
+        {view === "write" && <WriteView />}
+        {view === "events" && <EventsView />}
+        {view === "profile" && <ProfileView />}
+        {view === "more" && <MoreView />}
+        {view === "settings" && <SettingsView />}
+        {view === "about" && <AboutView />}
+        {view === "note" && <NoteView />}
+        {isNote && <NoteRight />}
+      </div>
+      <TabBar cur={cur} />
+    </>
+  );
+};
