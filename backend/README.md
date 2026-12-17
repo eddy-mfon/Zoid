@@ -1,121 +1,44 @@
-# Zoid Jerseys Backend
+# ZOID Community & Archives API
 
-FastAPI backend for the Zoid jersey storefront, built on a modular hexagonal
-architecture (domains / security / infrastructure / integrations). Provider
-integrations (payments, email, storage), the database, and the auth/session
-strategy are all replaceable behind stable internal interfaces and selected by
-configuration — never by business logic.
+NestJS REST API for ZOID community, athlete archives, events and contact.
 
-- [Architecture](docs/ARCHITECTURE.md) — design + as-built implementation record
-- [API reference](docs/API.md) — every endpoint, auth and behaviour
-- [Security](docs/SECURITY.md) — authN/authZ, RBAC, transport protection, secrets
-- [Payments](docs/PAYMENTS.md) — gateway contract, settlement, webhook idempotency
+**Stack:** NestJS + TypeScript, Supabase Auth, Supabase PostgreSQL and Supabase Storage. No ORM, Redis, microservices or separate database.
 
-## Prerequisites
+## Scope
+In scope: profiles, community posts/interactions, archive stories/submissions, events/RSVPs, contact enquiries, image uploads, authentication and authorization.
+Out of scope: storefront, products, cart, checkout, orders, delivery, inventory and commerce administration.
 
-- **Python 3.14+** (`python --version`)
-- **[uv](https://docs.astral.sh/uv/)** (`uv --version`) — manages the virtual
-  environment and locked dependencies
-- **PostgreSQL** reachable at `DATABASE_URL` (the API and integration tests talk
-  to a real database)
-- Optional: **Redis** at `REDIS_URL` for the distributed rate limiter
+## Status
+This branch establishes the backend foundation and documents frontend-derived requirements. Phase 2 authentication and profile implementation is in progress on its feature branch. See [audit](docs/CODEBASE_AUDIT.md), [database design](docs/DATABASE_DESIGN.md), [API contract](docs/API_CONTRACT.md), [roadmap](docs/IMPLEMENTATION_ROADMAP.md) and [Phase 2 Auth setup](docs/PHASE_2_AUTH_SETUP.md).
 
-## Virtual environment setup
+## Requirements and setup
+- Node.js 20+
+- npm 10+ (or compatible package manager)
+- Supabase project for integration work
 
-All commands run from the `backend/` directory. On PowerShell:
-
-```powershell
-cd backend
-uv venv                        # creates .venv
-.\.venv\Scripts\Activate.ps1   # activate the virtual environment (PowerShell)
-uv sync                        # install locked dependencies from uv.lock
+```bash
+npm install
+cp .env.example .env
+# Fill in Supabase values
+npm run start:dev
 ```
 
-> `uv run <cmd>` also works without activating — it runs the command inside the
-> project environment. Activation is shown because the roadmap's setup steps use
-> it. If you only ever use `uv run`, activation is optional.
+Default API: `http://localhost:3000`; health check: `GET /api/v1/health`.
 
-## Environment variables
+## Commands
+- `npm run start:dev` — watch mode
+- `npm run build` — production build
+- `npm run start:prod` — run compiled API
+- `npm run format`
+- `npm test` / `npm run test:watch` / `npm run test:cov`
 
-Copy the template and fill in real values:
+## Design principles
+- NestJS owns HTTP routing, validation, orchestration and business rules.
+- Supabase Auth owns identity and credentials.
+- Supabase PostgreSQL owns persistent application data.
+- Supabase Storage owns uploaded media.
+- The service-role secret is server-only.
+- Use database constraints and RLS as defence in depth.
+- Version routes under `/api/v1`.
 
-```powershell
-Copy-Item .env.example .env
-```
-
-Settings are read from the environment / `.env` by
-[`app/config/settings.py`](app/config/settings.py) (case-insensitive). Every
-secret is environment-only and never hardcoded; `.env` is git-ignored.
-
-Key variables (see `.env.example` for the full, annotated list):
-
-| Variable | Purpose |
-| --- | --- |
-| `DATABASE_URL` | PostgreSQL async DSN (`postgresql+asyncpg://…`) |
-| `PAYMENT_PROVIDER` / `EMAIL_PROVIDER` / `STORAGE_PROVIDER` | Which adapter is selected (`paystack`/`stripe`, `resend`, `cloudinary`/`s3`) |
-| `AUTH_SESSION_STRATEGY` | Session strategy (`jwt_cookie`) |
-| `JWT_SECRET` | Session signing key |
-| `PAYSTACK_SECRET_KEY` / `PAYSTACK_WEBHOOK_SECRET` | Paystack credentials + webhook signing |
-| `STRIPE_SECRET_KEY` / `STRIPE_WEBHOOK_SECRET` | Stripe credentials + webhook signing |
-| `RESEND_API_KEY`, `STORE_OWNER_EMAIL`, `EMAIL_FROM` | Email provider + owner notification |
-| `CLOUDINARY_*` / `S3_*` | Storage provider credentials |
-| `REDIS_URL`, `RATE_LIMIT_*` | Rate limiting |
-| `CORS_ORIGINS` | Allowed browser origins |
-
-A provider adapter that is selected but has no credentials fails loudly with
-`501 ProviderNotConfiguredError` rather than silently falling back. Tests never
-require live provider credentials — external providers are mocked.
-
-## Run the API
-
-```powershell
-uv run uvicorn app.main:app --reload
-```
-
-- Interactive docs: `http://localhost:8000/docs`
-- OpenAPI contract: `http://localhost:8000/openapi.json`
-- Health probe: `GET http://localhost:8000/health`
-
-## Run migrations
-
-Database schema is managed with **Alembic** (config in `alembic.ini`,
-migrations in `migrations/`).
-
-```powershell
-uv run alembic upgrade head                 # apply all migrations
-uv run alembic downgrade -1                 # roll back one revision
-uv run alembic revision --autogenerate -m "describe the change"   # new migration
-uv run alembic heads                         # show current head revision
-```
-
-## Run the tests
-
-The suite needs a reachable PostgreSQL database (API/integration tests run
-against it); provider calls are always mocked.
-
-```powershell
-uv run pytest                 # whole suite
-uv run pytest tests/unit      # a subset
-uv run pytest --cov=app --cov-report=term-missing   # with coverage
-```
-
-## Run linting
-
-```powershell
-uv run ruff check .           # lint
-uv run ruff check . --fix     # autofix where safe
-```
-
-## Reproduce from a clean clone
-
-```powershell
-git clone <repo> && cd backend
-uv venv && .\.venv\Scripts\Activate.ps1
-uv sync
-Copy-Item .env.example .env    # then set DATABASE_URL etc.
-uv run alembic upgrade head
-uv run pytest
-```
-
-If any step above needs something not written here, that is a bug — please file
-it.
+Frontend audit: [eddy-mfon/Zoid](https://github.com/eddy-mfon/Zoid), `main`. Backend repository: [tokeniyi/zoid-archives](https://github.com/tokeniyi/zoid-archives).
