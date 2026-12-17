@@ -1,6 +1,6 @@
-# Proposed Supabase database design
+# Supabase database design
 
-Approved architectural direction for ZOID Community + Archives. Documentation only; no migration has been applied. Use UUID primary keys and UTC `timestamptz`. Supabase Auth owns identity.
+Approved target design for ZOID Community, Archives and Events. Implemented schema changes are tracked as forward-only files under `supabase/migrations/`; this document describes the target model. Use UUID primary keys and UTC `timestamptz`. Supabase Auth owns identity.
 
 ## Core rules
 
@@ -8,7 +8,7 @@ Approved architectural direction for ZOID Community + Archives. Documentation on
 2. Separate feeds, comments and interaction tables; use the same fixed four-value sport-category contract.
 3. Both domains store only `football`, `basketball`, `baseball` or `track`. `general` is an unfiltered feed query, not a stored category; there is no dynamic category catalogue.
 4. Public reads need no authentication. Mutations require an authenticated member/admin plus role/ownership authorization.
-5. Archive submissions publish immediately. Authors can edit/delete their own published posts and stories. Admin can review reports and remove content.
+5. Archive submissions publish immediately. Authors can edit/delete their own published posts and stories. Admin can review reports, remove content and manage events with append-only audit records.
 6. Exactly one admin is provisioned through trusted operations. Visitor is not a database role.
 7. Launch auth is email/password via Supabase Auth. Use Supabase-managed email delivery for email confirmation and password-reset flows; Google/Apple OAuth is out of scope for launch.
 
@@ -68,11 +68,16 @@ Owner deletion should use a soft-delete/status transition by default (for exampl
 |---|---|---|
 | `events` | `id`, `title`, `description`, `starts_at`, `ends_at`, `timezone`, `location`, `division`, `registration_required`, `capacity`, `registration_closes_at`, `image_path`, `status`, `created_by`, timestamps | `registration_required boolean NOT NULL DEFAULT true`; capacity non-negative when supplied; status `draft/published/cancelled`; admin-only writes. |
 | `event_rsvps` | `event_id`, `user_id`, `status`, timestamps | Composite PK; status `confirmed/cancelled`; member writes only for self. |
-| `contact_messages` | `id`, `name`, `email`, `topic`, `message`, `status`, `created_at` | Public insert only; admin-only read/update. |
+| `contact_messages` | `id`, `name`, `email`, `topic`, `message`, `status`, `created_at` | Public intake through a server RPC only; admin-only read/status update. Status: `open/in_progress/resolved`; field limits: name 2–100, email valid and max 254, topic 2–120, message 10–5,000. |
+| `contact_rate_limits` | `ip_hash`, `window_started_at`, `request_count` | SHA-256 digest of connection peer address; no browser access. Atomic PostgreSQL limit of 5 submissions per IP per fixed one-hour window anchored on the first submission; stale rows are pruned during intake. |
 
-`registration_required` is an event-level boolean and defaults to `true` so existing event behaviour is preserved. When true, capacity is the maximum confirmed RSVP count and the optional `registration_closes_at` deadline applies. Registration must run through a transaction/RPC that serializes competing registrations, rejects full/cancelled/unpublished/closed events and prevents overbooking. Cancelling a confirmed RSVP immediately releases the place for another member. No waitlist initially.
+`registration_required` is an event-level boolean and defaults to `true` so existing event behaviour is preserved. When true, capacity is the maximum confirmed RSVP count and the optional `registration_closes_at` deadline applies. Registration must run through a transaction/RPC that locks the parent event row to serialize registration, cancellation and capacity/mode updates. It rejects full/cancelled/unpublished/closed events and prevents overbooking. Without an explicit registration deadline, registration closes at the event start time. Cancelling a confirmed RSVP immediately releases the place for another member. No waitlist initially.
 
 When `registration_required` is false, attendance does not require an RSVP. Do not create or count RSVP rows for that event; RSVP write operations must reject the request (for example, with a stable `REGISTRATION_NOT_REQUIRED` conflict). Capacity and `registration_closes_at` do not restrict attendance for a non-registration event. Keep the event publicly readable and expose the flag to clients. Admins may change the setting; when switching an event from required to not required, existing RSVP rows may be retained for audit/history but must no longer be presented as required attendance or used for capacity enforcement. If switched back to required, validate the existing confirmed RSVP count against capacity before reopening registration.
+
+### Storage
+
+The public-read `zoid-media` bucket accepts JPEG, PNG and WebP images up to 5 MiB. Object paths are generated by the API as `<purpose>/<verified-user-id>/<uuid>.<extension>`, with purposes `posts`, `archives` and `events`. The API uses the server-only service-role client to issue a signed upload URL bound to the generated path. Storage RLS permits public reads but defines no browser-role write policies; direct browser writes are denied. The signed token is the only client upload authorization.
 
 ## Feed and category semantics
 

@@ -96,7 +96,7 @@ Owner checks apply to edits/deletes; author ID and moderation status cannot be s
 | GET | `/bookmarks/archives` | Member | Own saved stories. |
 | GET | `/archives/reading-history` | Member | Own reading history. |
 
-Submission accepts `title`, `location`, `storyYear`, `category`, optional `kit`/`pullQuote`, `content` and an optional `coverImagePath`. The server derives author identity from the verified token; database defaults publish the story immediately. The client cannot set author, status or featured state. When supplied, a cover image path must identify a non-empty object within `archives/<user-id>/...`; blank paths, directory-only paths, traversal paths and another member's namespace are rejected. Omitting the field stores SQL `NULL`. `category=general` returns all Archive sport categories and never Community posts. The API validates path syntax and member namespace but does not verify that the Storage object exists; the upload module is still deferred to Phase 6. Sharing is client-side through the public story URL; there is no server-side share counter or share event endpoint.
+Submission accepts `title`, `location`, `storyYear`, `category`, optional `kit`/`pullQuote`, `content` and an optional `coverImagePath`. The server derives author identity from the verified token; database defaults publish the story immediately. The client cannot set author, status or featured state. When supplied, a cover image path must identify a non-empty object within `archives/<user-id>/...`; blank paths, directory-only paths, traversal paths and another member's namespace are rejected. Omitting the field stores SQL `NULL`. `category=general` returns all Archive sport categories and never Community posts. The API validates path syntax and member namespace but does not verify that the Storage object exists. Clients obtain signed uploads through `POST /uploads/sign`. Sharing is client-side through the public story URL; there is no server-side share counter or share event endpoint.
 
 ## Reports and moderation
 
@@ -123,11 +123,31 @@ Content type is `post` or `archive_story`. Normal moderation does not hard-delet
 | DELETE | `/events/:eventId/rsvp` | Member | Cancel own RSVP. |
 | GET | `/events/:eventId/rsvp/me` | Member | Own RSVP. |
 
+Event create/update fields:
+
+| API field | Type | Rules |
+|---|---|---|
+| `title` | string | 3–160 characters |
+| `description` | string | 1–5,000 characters |
+| `startsAt`, `endsAt` | ISO-8601 timestamp | End must be later than start |
+| `timezone` | IANA timezone string | Required, maximum 64 characters |
+| `location` | string | Required, maximum 240 characters |
+| `division` | `ZOID TRACK`, `ZOID SPORTS`, `ZOID COURT` | Required presentation grouping |
+| `registrationRequired` | boolean | Defaults to `true` |
+| `capacity` | integer or null | Non-negative; null means unlimited |
+| `registrationClosesAt` | ISO-8601 timestamp or null | Optional; for registration-required events, cannot be later than event start |
+| `imagePath` | string or null | Optional Storage object path; obtain uploads through `POST /uploads/sign` |
+| `status` | `draft`, `published`, `cancelled` | Create accepts draft/published (default draft); PATCH supports all three |
+
+Public event records expose the fields above plus `confirmedRsvps` and `spotsRemaining`. These counts contain no member identity data. A null `spotsRemaining` means no RSVP capacity applies (unlimited or registration not required). The `createdBy` identity is not exposed.
+
+Admin event changes are performed by a privileged database function that verifies the supplied admin identity against the trusted profile role and writes the audit row in the same transaction. Event deletion is a cancellation status transition; it does not hard-delete the event or its RSVP history. PATCH can set status to `draft` to unpublish an event.
+
 Every event exposes `registrationRequired` in its public representation. Admins choose this per event when creating or updating it. Existing events and newly created events default to `true` to preserve the current RSVP-required behaviour.
 
-When `registrationRequired: true`, members must RSVP to register. Capacity counts confirmed RSVPs; registration closes at capacity or at the optional `registrationClosesAt` deadline. Registration must be atomic and return 409 if full, cancelled, unpublished or past the registration deadline. Cancelling a confirmed RSVP immediately releases the place. No waitlist initially.
+When `registrationRequired: true`, members must RSVP to register. Capacity counts confirmed RSVPs; registration closes at capacity or at the optional `registrationClosesAt` deadline. Registration must be atomic and return 409 if full, cancelled, unpublished or closed. If no explicit deadline is set, registration closes when the event starts. Duplicate registration requests are idempotent and return the existing confirmed RSVP. Cancelling a confirmed RSVP immediately releases the place. No waitlist initially.
 
-When `registrationRequired: false`, members may attend without registering. The event remains publicly readable, but RSVP registration and cancellation are not available for it; RSVP write attempts return `409 REGISTRATION_NOT_REQUIRED`. RSVP capacity and registration-deadline checks do not apply to these events. The event response still includes `registrationRequired: false` so clients can hide RSVP controls and explain that registration is not needed.
+Changing capacity to a value below the current confirmed RSVP count is rejected while registration is required. Switching registration back on also validates the retained confirmed RSVP count against capacity. When `registrationRequired: false`, members may attend without registering. The event remains publicly readable, but RSVP registration and cancellation are not available for it; RSVP write attempts return `409 REGISTRATION_NOT_REQUIRED`. RSVP capacity and registration-deadline checks do not apply to these events. The event response still includes `registrationRequired: false` so clients can hide RSVP controls and explain that registration is not needed.
 
 ## Contact and uploads
 
@@ -137,6 +157,19 @@ When `registrationRequired: false`, members may attend without registering. The 
 | GET | `/admin/contact/messages` | Admin | Read enquiries. |
 | PATCH | `/admin/contact/messages/:messageId` | Admin | Update status. |
 | POST | `/uploads/sign` | Member | Create signed Supabase Storage upload target. |
+
+Contact submission fields and validation:
+
+| Field | Type | Rules |
+|---|---|---|
+| `name` | string | Required, 2–100 characters |
+| `email` | string | Required valid email, maximum 254 characters |
+| `topic` | string | Required, 2–120 characters |
+| `message` | string | Required, 10–5,000 characters |
+
+Contact enquiries start with status `open`. Admin status updates accept only `open`, `in_progress` or `resolved`. The public intake is limited to 5 submissions per connection IP address in a fixed one-hour window anchored on the first submission; the limit is enforced atomically in PostgreSQL. Only a SHA-256 digest of the connection peer address is retained in the rate-limit table. The API does not trust caller-supplied forwarding headers for this limit.
+
+Uploads use the public-read `zoid-media` bucket. Accepted MIME types are `image/jpeg`, `image/png` and `image/webp`; maximum file size is 5 MiB (5,242,880 bytes). Allowed purposes are `posts`, `archives` and `events`. The server generates each object path as `<purpose>/<verified-user-id>/<random-uuid>.<extension>`; clients cannot submit a path or user ID. The endpoint returns a signed upload URL/token bound to that path. Public reads are intentional; browser-role direct writes are denied, and the server-role key is never returned.
 
 Validate MIME/size, generate paths server-side and prevent cross-user writes. Store object paths, not base64 blobs.
 
