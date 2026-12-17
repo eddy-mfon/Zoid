@@ -1,1 +1,0 @@
-"""Zoid backend application package."""

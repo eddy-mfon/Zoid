@@ -1,1 +1,0 @@
-"""SQLAlchemy-backed persistence implementation."""
