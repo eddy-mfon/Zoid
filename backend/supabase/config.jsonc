@@ -75,11 +75,10 @@
     },
 
     "seed": {
-      // If enabled, seeds the database after migrations during a db reset.
-      "enabled": true,
-      // Specifies an ordered list of seed files to load during db reset.
-      // Supports glob patterns relative to supabase directory: "./seeds/*.sql"
-      "sql_paths": ["./seed.sql"]
+      // Seeding is disabled until an intentional, reviewed dataset is approved.
+      "enabled": false,
+      // Keep the path list empty so no missing or unapproved seed file is referenced.
+      "sql_paths": []
     },
 
     "network_restrictions": {
@@ -135,19 +134,13 @@
     // Phase 6 limits uploads to 5 MiB and the bucket-specific allowlist below.
     "file_size_limit": "5MiB",
 
-    // Uncomment to configure local storage buckets
+    // Local bucket configuration mirrors the API's single upload bucket.
+    // No objects_path is configured because this project has no local object seed files.
     "buckets": {
-      "images": {
-        "public": false,
-        "file_size_limit": "5MiB",
-        "allowed_mime_types": ["image/png", "image/jpeg"],
-        "objects_path": "./images"
-      },
       "zoid-media": {
         "public": true,
         "file_size_limit": "5MiB",
-        "allowed_mime_types": ["image/jpeg", "image/png", "image/webp"],
-        "objects_path": "./zoid-media"
+        "allowed_mime_types": ["image/jpeg", "image/png", "image/webp"]
       }
     },
 
@@ -276,6 +269,19 @@
       "otp_length": 6,
       // Number of seconds before the email OTP expires (defaults to 1 hour).
       "otp_expiry": 3600,
+
+      // Branded signup confirmation and password-recovery templates.
+      // Paths are relative to the repository root for auth.email.template entries.
+      "template": {
+        "confirmation": {
+          "subject": "Confirm your ZOID Archives account",
+          "content_path": "supabase/templates/confirmation.html"
+        },
+        "recovery": {
+          "subject": "Reset your ZOID Archives password",
+          "content_path": "supabase/templates/recovery.html"
+        }
+      },
 
       // External SMTP is disabled locally; Auth emails are captured by local_smtp above.
       "smtp": {
