@@ -3,6 +3,7 @@ import { IsIn, IsInt, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min
 
 export class ListArchivesQueryDto {
   @IsOptional() @IsString() @IsIn(['general', 'football', 'basketball', 'baseball', 'track']) category?: string;
+  @IsOptional() @IsUUID() authorId?: string;
   @IsOptional() @IsString() @MaxLength(100) q?: string;
   @IsOptional() @IsString() @IsIn(['newest', 'oldest']) sort: 'newest' | 'oldest' = 'newest';
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(50) limit = 20;
@@ -30,9 +31,10 @@ export class UpdateArchiveStoryDto {
 }
 export class CreateArchiveCommentDto {
   @IsString() @MinLength(1) @Matches(/\S/) @MaxLength(2000) content!: string;
+  @IsOptional() @IsUUID() parentId?: string;
 }
 export class CreateReportDto {
-  @IsIn(['post','archive_story']) targetType!: 'post' | 'archive_story';
+  @IsIn(['post','archive_story','post_comment','archive_comment']) targetType!: 'post' | 'archive_story' | 'post_comment' | 'archive_comment';
   @IsUUID() targetId!: string;
   @IsString() @Matches(/\S/) @MaxLength(64) reason!: string;
   @IsOptional() @IsString() @MaxLength(2000) details?: string;

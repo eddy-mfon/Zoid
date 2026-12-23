@@ -5,6 +5,7 @@ Base path: `/api/v1`. JSON bodies; timestamps ISO-8601 UTC; UUID resource IDs. T
 ## Access and authentication
 
 - Public reads: published Community posts, Archive stories, Events and safe public profile fields; no access token required.
+- Community and Archive list/detail reads also accept an optional bearer token for viewer-specific engagement state. If supplied, the token must be valid; invalid or expired tokens return 401. Anonymous reads remain available.
 - Member actions: valid Supabase access token and member role.
 - Admin actions: valid token and admin role.
 - Visitor is not a stored role. Protected action without a valid token returns 401; insufficient role/ownership returns 403. Frontend should prompt login/signup on 401.
@@ -56,11 +57,14 @@ Both Community and Archives accept only these stored category slugs: `football`,
 |---|---|---|---|
 | GET | `/posts` | Public | Community-only feed; category/tag/author/cursor filters. |
 | GET | `/posts/:postId` | Public | Visible post details. |
-| GET | `/posts/:postId/comments` | Public | Visible comments. |
+| GET | `/posts/:postId/comments` | Public + optional bearer | Paginated top-level comments with reply/like metadata; invalid supplied token returns 401. |
 | POST | `/posts` | Member | Create post. |
 | PATCH | `/posts/:postId` | Member owner | Edit own post. |
 | DELETE | `/posts/:postId` | Member owner / Admin | Delete own post or admin-remove. |
-| POST | `/posts/:postId/comments` | Member | Comment. |
+| POST | `/posts/:postId/comments` | Member | Create a top-level comment or one-level reply with optional `parentId`. |
+| GET | `/posts/:postId/comments/:commentId/replies` | Public + optional bearer | Paginated replies for one top-level comment. |
+| DELETE | `/posts/:postId/comments/:commentId` | Comment owner | Soft-delete own comment or reply. |
+| PUT/DELETE | `/posts/:postId/comments/:commentId/like` | Member | Like/unlike a comment or reply. |
 | PUT/DELETE | `/posts/:postId/like` | Member | Like/unlike. |
 | PUT/DELETE | `/posts/:postId/repost` | Member | Repost/remove repost. |
 | PUT/DELETE | `/posts/:postId/bookmark` | Member | Bookmark/remove bookmark. |
@@ -83,32 +87,52 @@ Owner checks apply to edits/deletes; author ID and moderation status cannot be s
 
 | Method | Path | Auth | Purpose |
 |---|---|---|---|
-| GET | `/archives` | Public | Published Archive-only feed; category/query/sort/cursor filters. |
+| GET | `/archives` | Public + optional bearer | Published Archive-only feed; optional `authorId`, category/query/sort/cursor filters. Invalid supplied tokens return 401. |
 | GET | `/archives/:storyId` | Public | Published story details. |
-| GET | `/archives/:storyId/comments` | Public | Visible comments. |
+| GET | `/archives/:storyId/comments` | Public + optional bearer | Paginated top-level comments with reply/like metadata; invalid supplied token returns 401. |
 | POST | `/archives/submissions` | Member | Submit and immediately publish a story. |
 | PATCH | `/archives/:storyId` | Member owner | Edit own story. |
 | DELETE | `/archives/:storyId` | Member owner / Admin | Soft-delete own story or admin-remove. |
-| POST | `/archives/:storyId/comments` | Member | Comment. |
+| POST | `/archives/:storyId/comments` | Member | Create a top-level comment or one-level reply with optional `parentId`. |
+| GET | `/archives/:storyId/comments/:commentId/replies` | Public + optional bearer | Paginated replies for one top-level comment. |
+| DELETE | `/archives/:storyId/comments/:commentId` | Comment owner | Soft-delete own comment or reply. |
+| PUT/DELETE | `/archives/:storyId/comments/:commentId/like` | Member | Like/unlike a comment or reply. |
 | PUT/DELETE | `/archives/:storyId/like` | Member | Like/unlike. |
 | PUT/DELETE | `/archives/:storyId/bookmark` | Member | Bookmark/remove bookmark. |
 | PUT | `/archives/:storyId/read` | Member | Record reading history. |
 | GET | `/bookmarks/archives` | Member | Own saved stories. |
 | GET | `/archives/reading-history` | Member | Own reading history. |
 
-Submission accepts `title`, `location`, `storyYear`, `category`, optional `kit`/`pullQuote`, `content` and an optional `coverImagePath`. The server derives author identity from the verified token; database defaults publish the story immediately. The client cannot set author, status or featured state. When supplied, a cover image path must identify a non-empty object within `archives/<user-id>/...`; blank paths, directory-only paths, traversal paths and another member's namespace are rejected. Omitting the field stores SQL `NULL`. `category=general` returns all Archive sport categories and never Community posts. The API validates path syntax and member namespace but does not verify that the Storage object exists. Clients obtain signed uploads through `POST /uploads/sign`. Sharing is client-side through the public story URL; there is no server-side share counter or share event endpoint.
+Submission accepts `title`, `location`, `storyYear`, `category`, optional `kit`/`pullQuote`, `content` and an optional `coverImagePath`. The server derives author identity from the verified token; database defaults publish the story immediately. The client cannot set author, status or featured state. The current database status constraint permits `published`, `deleted` and `removed`; `draft`, `pending` and `rejected` are not valid Archive statuses in this schema. Public list reads explicitly require `status=published` and `deleted_at IS NULL`. When supplied, a cover image path must identify a non-empty object within `archives/<user-id>/...`; blank paths, directory-only paths, traversal paths and another member's namespace are rejected. Omitting the field stores SQL `NULL`. `category=general` returns all Archive sport categories and never Community posts. `authorId=<profile-uuid>` restricts the public feed to that author's published, non-deleted stories; an unknown valid UUID returns an empty page. The author filter composes with category, title search, sort and cursor pagination. The API validates path syntax and member namespace but does not verify that the Storage object exists. Clients obtain signed uploads through `POST /uploads/sign`. Sharing is client-side through the public story URL; there is no server-side share counter or share event endpoint.
+
+## Community and Archive engagement metadata
+
+The following public responses include `likeCount`, `commentCount` and `likedByMe` on each returned post or story:
+
+- `GET /posts` and `GET /posts/:postId`
+- `GET /archives` and `GET /archives/:storyId`
+
+`likeCount` is the number of unique member likes. `commentCount` includes all published top-level comments and replies and excludes deleted Community comments and hidden Archive comments. `likedByMe` is calculated from the verified optional bearer token; it is `false` for anonymous visitors.
+
+Comment list and reply responses expose `replyCount`, `likeCount` and `likedByMe` for each comment/reply. The list and reply routes accept an optional bearer token; an invalid or expired supplied token returns 401. Because these responses include viewer-specific state, they return `Cache-Control: private, no-store`.
+
+Comment creation accepts `{ "content": "...", "parentId": "<top-level-comment-uuid>" }`; omit `parentId` for a top-level comment. Replies are limited to one level. The database rejects reply-to-reply, cross-post/cross-story, and deleted/hidden-parent attempts. Replies are fetched through the paginated `.../:commentId/replies` route using the same `limit` and opaque `cursor` convention as other lists.
+
+Comment likes are idempotent and unique per `(comment_id, user_id)`. A member can only create or remove their own like. Owners soft-delete their own comments/replies; deleted Community comments become `deleted` and Archive comments become `hidden`. A deleted top-level comment with published replies remains as a placeholder with `content`, `authorId` and `author` set to `null`; its live replies remain accessible. A deleted comment with no published replies is omitted. Deleted placeholders expose zero comment-like count and `likedByMe: false`.
+
+The API batches engagement aggregation for the returned page through a server-only database function. Browser roles cannot execute that function directly. Because the response contains viewer-specific state, these list/detail routes return `Cache-Control: private, no-store`.
 
 ## Reports and moderation
 
 | Method | Path | Auth | Purpose |
 |---|---|---|---|
-| POST | `/reports` | Member | Report a published Community post or Archive story. |
+| POST | `/reports` | Member | Report a published post, Archive story, Community comment/reply or Archive comment/reply. |
 | GET | `/admin/reports` | Admin | Review reports. |
 | PATCH | `/admin/reports/:reportId` | Admin | Resolve/dismiss/action report. |
 | POST | `/admin/content/:contentType/:contentId/remove` | Admin | Soft-remove with reason and audit record. |
 | POST | `/admin/content/:contentType/:contentId/restore` | Admin | Restore if policy allows; audit action. |
 
-Content type is `post` or `archive_story`. Normal moderation does not hard-delete evidence. Admin remove/restore and report-review transitions run through server-only database functions that write the corresponding audit record in the same transaction. Audit records are inaccessible to browser roles.
+Content type is `post`, `archive_story`, `post_comment` or `archive_comment`. Normal moderation does not hard-delete evidence. Admin remove/restore and report-review transitions run through server-only database functions that write the corresponding audit record in the same transaction. Audit records are inaccessible to browser roles.
 
 ## Events and RSVPs
 
@@ -167,11 +191,15 @@ Contact submission fields and validation:
 | `topic` | string | Required, 2–120 characters |
 | `message` | string | Required, 10–5,000 characters |
 
-Contact enquiries start with status `open`. Admin status updates accept only `open`, `in_progress` or `resolved`. The public intake is limited to 5 submissions per connection IP address in a fixed one-hour window anchored on the first submission; the limit is enforced atomically in PostgreSQL. Only a SHA-256 digest of the connection peer address is retained in the rate-limit table. The API does not trust caller-supplied forwarding headers for this limit.
+Contact enquiries start with status `open`. Admin status updates accept only `open`, `in_progress` or `resolved`. The public intake is limited to 5 submissions per effective client IP in a fixed one-hour window anchored on the first submission; the limit is enforced atomically in PostgreSQL. Only a SHA-256 digest of the selected address is retained in the rate-limit table. By default, the API uses the socket peer address. When `TRUST_RAILWAY_PROXY=true`, it uses a single valid `X-Real-IP` value; `X-Forwarded-For` is never used. Railway overwrites `X-Real-IP` for public-edge requests, but private-network requests bypass that edge and can forge the header, so enabling this setting requires trusting every caller that can reach the service.
 
-Uploads use the public `zoid-media` bucket. Accepted MIME types are `image/jpeg`, `image/png` and `image/webp`; maximum file size is 5 MiB (5,242,880 bytes). Allowed purposes are `posts`, `archives` and `events`. The server generates each object path as `<purpose>/<verified-user-id>/<random-uuid>.<extension>`; clients cannot submit a path or user ID. The endpoint returns a signed upload URL/token bound to that path. Public downloads through known object URLs are intentional. Anonymous object listing is denied. Authenticated users retain the existing listing permission through an authenticated-only `storage.objects` SELECT policy. Public bucket downloads bypass Storage RLS, so anonymous known-path downloads do not require a SELECT policy. Browser-role direct writes are denied, and the server-role key is never returned.
+Uploads use the public `zoid-media` bucket. Accepted MIME types are `image/jpeg`, `image/png` and `image/webp`. Ordinary `posts`, `archives` and `events` uploads remain limited to 5 MiB (5,242,880 bytes); the `avatars` purpose is limited to 2 MiB (2,097,152 bytes). The server generates each object path as `<purpose>/<verified-user-id>/<random-uuid>.<extension>`; clients cannot submit a path or user ID. The endpoint returns a signed upload URL/token bound to that path.
 
-Validate MIME/size, generate paths server-side and prevent cross-user writes. Store object paths, not base64 blobs.
+A new avatar is not accepted merely because the client declared an allowed MIME type or size. When `PATCH /profiles/me` receives a newly uploaded avatar URL, the API verifies that the referenced Storage object exists in `avatars/<verified-user-id>/`, is non-empty and no larger than 2 MiB, and its JPEG, PNG or WebP file signature matches the server-generated extension. Invalid caller-owned avatar objects are removed and the profile update is rejected. After a successful replacement, the previous object is removed only when it is in that caller's avatar folder. Existing workaround avatar URLs remain valid when the caller leaves the stored URL unchanged.
+
+The bucket-wide Storage limit remains 5 MiB because the same bucket serves the other upload purposes; the stricter avatar size is checked against the stored object during profile update. Public downloads through known object URLs are intentional. Anonymous object listing is denied. Authenticated users retain the existing listing permission through an authenticated-only `storage.objects` SELECT policy. Public bucket downloads bypass Storage RLS, so anonymous known-path downloads do not require a SELECT policy. Browser-role direct writes are denied, and the server-role key is never returned.
+
+Generate paths server-side, verify stored bytes rather than request metadata, prevent cross-user access and store object paths rather than base64 blobs.
 
 ## Implementation notes
 
