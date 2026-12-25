@@ -312,11 +312,33 @@ export const EventsView: React.FC = () => (
 );
 
 const EditPanel: React.FC = () => {
-  const { ed, setEd, user, saveProfile, setEdit } = useZoid();
+  const { ed, setEd, user, saveProfile, savingProfile, setEdit } = useZoid();
   const coverRef = useRef<HTMLInputElement>(null);
   const avatarRef = useRef<HTMLInputElement>(null);
 
   if (!ed) return null;
+
+  const pickCoverFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    pickImageFile(e, (v) =>
+      setEd((prev) =>
+        prev
+          ? { ...prev, cover: `url(${v}) center/cover`, coverFile: file, coverPreview: v }
+          : prev
+      )
+    );
+  };
+
+  const pickAvatarFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    pickImageFile(e, (v) =>
+      setEd((prev) =>
+        prev ? { ...prev, avatar: v, avatarFile: file, avatarPreview: v } : prev
+      )
+    );
+  };
 
   return (
     <div className="box">
@@ -345,7 +367,9 @@ const EditPanel: React.FC = () => {
             key={i}
             style={{ background: c }}
             onClick={() =>
-              setEd((prev) => (prev ? { ...prev, cover: c } : prev))
+              setEd((prev) =>
+                prev ? { ...prev, cover: c, coverFile: null, coverPreview: null } : prev
+              )
             }
           />
         ))}
@@ -381,33 +405,23 @@ const EditPanel: React.FC = () => {
         ref={coverRef}
         id="cf"
         type="file"
-        accept="image/*"
+        accept="image/jpeg,image/png,image/webp"
         hidden
-        onChange={(e) =>
-          pickImageFile(e, (v) =>
-            setEd((prev) =>
-              prev ? { ...prev, cover: `url(${v}) center/cover` } : prev
-            )
-          )
-        }
+        onChange={pickCoverFile}
       />
       <input
         ref={avatarRef}
         id="af"
         type="file"
-        accept="image/*"
+        accept="image/jpeg,image/png,image/webp"
         hidden
-        onChange={(e) =>
-          pickImageFile(e, (v) =>
-            setEd((prev) => (prev ? { ...prev, avatar: v } : prev))
-          )
-        }
+        onChange={pickAvatarFile}
       />
       <div className="row" style={{ marginTop: "16px" }}>
-        <button className="btn" onClick={saveProfile}>
-          Save
+        <button className="btn" onClick={() => void saveProfile()} disabled={savingProfile}>
+          {savingProfile ? "Saving..." : "Save"}
         </button>
-        <button className="btn grey" onClick={() => setEdit(false)}>
+        <button className="btn grey" onClick={() => setEdit(false)} disabled={savingProfile}>
           Cancel
         </button>
       </div>

@@ -20,6 +20,7 @@ import {
 import {
   ACCOUNT_ALREADY_EXISTS_MESSAGE,
   AuthServiceError,
+  backgroundToCover,
   getRestoredCurrentUser,
   requestPasswordReset,
   signInWithGoogle,
@@ -29,6 +30,11 @@ import {
   toUserState,
   updatePassword,
 } from "@/lib/authService";
+import {
+  updateCurrentProfile,
+  uploadProfileImage,
+  type UpdateProfileInput,
+} from "@/lib/profileService";
 import { getSupabaseClient } from "@/lib/supabaseClient";
 import { toastDurationMs, type ToastData } from "@/components/prototype/Toast";
 
@@ -51,6 +57,12 @@ export interface EditProfileDraft {
   bio: string;
   cover: string;
   avatar: string | null;
+  /** Newly picked image files waiting to upload on save. */
+  avatarFile?: File | null;
+  coverFile?: File | null;
+  /** Data-URL previews for the newly picked files above. */
+  avatarPreview?: string | null;
+  coverPreview?: string | null;
 }
 
 export interface WriteDraft {
@@ -123,7 +135,8 @@ interface ZoidContextValue {
   nextStep: () => void;
   toggleSport: (sport: string) => void;
   openEdit: () => void;
-  saveProfile: () => void;
+  saveProfile: () => Promise<void>;
+  savingProfile: boolean;
   go: (v: ViewName, id?: number) => void;
   openItem: (id: number) => void;
   lk: (id: number) => void;
@@ -200,6 +213,7 @@ export const ZoidPrototypeProvider: React.FC<{ children: React.ReactNode }> = ({
   const [rt, setRt] = useState<number | null>(null);
   const [edit, setEdit] = useState(false);
   const [ed, setEd] = useState<EditProfileDraft | null>(null);
+  const [savingProfile, setSavingProfile] = useState(false);
   const [settings, setSettings] = useState({ n: true, d: false });
   const [dark, setDark] = useState(true);
   const [sports, setSports] = useState<string[]>([]);
@@ -572,17 +586,52 @@ export const ZoidPrototypeProvider: React.FC<{ children: React.ReactNode }> = ({
     setEdit(true);
   }, [user]);
 
-  const saveProfile = useCallback(() => {
+  const saveProfile = useCallback(async () => {
     if (!ed) return;
-    setUser((prev) => ({
-      ...prev,
-      name: ed.name.trim() || prev.name,
-      bio: ed.bio,
-      cover: ed.cover,
-      avatar: ed.avatar,
-    }));
-    setEdit(false);
-  }, [ed]);
+    if (savingProfile) return;
+    const displayName = ed.name.trim();
+    if (!displayName) {
+      toast("Add your name.");
+      return;
+    }
+    if (ed.bio.length > 500) {
+      toast("Bio needs to be 500 characters or fewer.");
+      return;
+    }
+    setSavingProfile(true);
+    try {
+      const input: UpdateProfileInput = {
+        displayName,
+        bio: ed.bio,
+      };
+      // Upload newly picked images first; the backend verifies the
+      // stored objects before saving the returned public URLs.
+      if (ed.avatarFile) {
+        input.avatarUrl = await uploadProfileImage(ed.avatarFile, "avatars");
+      } else if (ed.avatar && ed.avatar !== user.avatar) {
+        input.avatarUrl = ed.avatar;
+      }
+      if (ed.coverFile) {
+        input.cover = await uploadProfileImage(ed.coverFile, "covers");
+      } else {
+        const nextCover = backgroundToCover(ed.cover);
+        const currentCover = backgroundToCover(user.cover);
+        if (nextCover !== currentCover) input.cover = nextCover;
+      }
+      const account = await updateCurrentProfile(input);
+      setUser((prev) => toUserState(account, prev));
+      setEdit(false);
+      toast("Profile saved.");
+    } catch (err) {
+      toast(
+        err instanceof AuthServiceError
+          ? err.message
+          : "Could not save your profile. Please try again."
+      );
+    } finally {
+      setSavingProfile(false);
+    }
+  }, [ed, savingProfile, user, toast]);
 
   const openItem = useCallback(
     (id: number) => {
@@ -774,6 +823,7 @@ export const ZoidPrototypeProvider: React.FC<{ children: React.ReactNode }> = ({
     toggleSport,
     openEdit,
     saveProfile,
+    savingProfile,
     go,
     openItem,
     lk,
