@@ -9,8 +9,10 @@ import React, {
 } from "react";
 import { useLocation } from "wouter";
 import {
+  categoriesInUse,
   createInitialStore,
   FeedItem,
+  normalizeCategory,
   NoteItem,
   ReplyItem,
   StoryItem,
@@ -78,13 +80,35 @@ interface ZoidContextValue {
   signed: boolean;
   /** False until the initial session restore settles; render nothing before that to avoid flashing the signed-out landing page on reload. */
   authReady: boolean;
+  /**
+   * True while post/story content is being fetched. Content is still
+   * local demo data today, so this only pulses briefly on "Load more";
+   * when backend fetching lands (posts/archives items) it will wrap the
+   * real requests and drive the skeleton placeholders.
+   */
+  loadingContent: boolean;
+  /** Brief busy pulse for the "Load more" buttons while content is local. */
+  loadingMore: boolean;
+  /** Trigger the brief "Load more" busy pulse (see loadingMore). */
+  pulseLoadingMore: () => void;
+  /** Run an async load with the shared loading state switched on. */
+  withLoading: <T>(fn: () => Promise<T>) => Promise<T>;
   setSigned: React.Dispatch<React.SetStateAction<boolean>>;
   guestView: GuestView;
   setGuestView: React.Dispatch<React.SetStateAction<GuestView>>;
   view: ViewName;
   idx: number;
-  cat: string;
-  setCat: (cat: string) => void;
+  /** Communities feed filter (independent of the archives filter). */
+  communityCat: string;
+  setCommunityCat: (cat: string) => void;
+  /** Archives filter (independent of the communities filter). */
+  archiveCat: string;
+  setArchiveCat: (cat: string) => void;
+  /** Category chosen in the community composer for the next post. */
+  postCat: string;
+  setPostCat: (cat: string) => void;
+  /** Categories present in current content (sports list + any extras). */
+  dynamicCats: string[];
   authMode: AuthMode;
   setAuthMode: (mode: AuthMode) => void;
   ptab: "notes" | "archives";
@@ -136,7 +160,7 @@ interface ZoidContextValue {
   requestReset: (email: string) => Promise<boolean>;
   isRecovering: boolean;
   completeRecovery: (password: string, confirm: string) => Promise<boolean>;
-  nextStep: () => void;
+  nextStep: () => Promise<void>;
   toggleSport: (sport: string) => void;
   openEdit: () => void;
   saveProfile: () => Promise<void>;
@@ -220,10 +244,14 @@ export const ZoidPrototypeProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const [signed, setSigned] = useState(false);
   const [authReady, setAuthReady] = useState(false);
+  const [loadingContent, setLoadingContent] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [guestView, setGuestView] = useState<GuestView>("landing");
   const [view, setView] = useState<ViewName>("communities");
   const [idx, setIdx] = useState(0);
-  const [cat, setCat] = useState("All");
+  const [communityCat, setCommunityCat] = useState("All");
+  const [archiveCat, setArchiveCat] = useState("All");
+  const [postCat, setPostCat] = useState("Football");
   const [authMode, setAuthMode] = useState<AuthMode>(false);
   const [ptab, setPtab] = useState<"notes" | "archives">("notes");
   const [slide, setSlide] = useState(0);
@@ -253,6 +281,23 @@ export const ZoidPrototypeProvider: React.FC<{ children: React.ReactNode }> = ({
   const [, setVersion] = useState(0);
 
   const bump = useCallback(() => setVersion((v) => v + 1), []);
+
+  const withLoading = useCallback(async <T,>(fn: () => Promise<T>): Promise<T> => {
+    setLoadingContent(true);
+    try {
+      return await fn();
+    } finally {
+      setLoadingContent(false);
+    }
+  }, []);
+
+  // "Load more" over local demo data: show a brief honest busy state on
+  // the button. When backend pagination lands this becomes the real
+  // fetch (wrapped in withLoading above) and the button spinner stays.
+  const pulseLoadingMore = useCallback(() => {
+    setLoadingMore(true);
+    window.setTimeout(() => setLoadingMore(false), 450);
+  }, []);
 
   useEffect(() => {
     document.documentElement.dataset.theme = dark ? "dark" : "light";
@@ -569,7 +614,7 @@ export const ZoidPrototypeProvider: React.FC<{ children: React.ReactNode }> = ({
     });
   }, []);
 
-  const nextStep = useCallback(() => {
+  const nextStep = useCallback(async (): Promise<void> => {
     let err = "";
     if (ob.step === 1) {
       if (!ob.name.trim() || !ob.tag.trim().replace(/^@*/, "")) {
@@ -597,40 +642,38 @@ export const ZoidPrototypeProvider: React.FC<{ children: React.ReactNode }> = ({
       return;
     }
 
-    void (async () => {
-      try {
-        const result = await signUpWithPassword({
-          name: ob.name.trim(),
-          tag: ob.tag.trim(),
-          email: ob.email.trim(),
-          password: ob.pw,
-        });
-        if (result.status === "already-exists") {
-          setOb((prev) => ({ ...prev, err: ACCOUNT_ALREADY_EXISTS_MESSAGE }));
-          return;
-        }
-        setSports(ob.sports.slice());
-        setOb(initialOb());
-        if (result.status === "confirmation-required") {
-          setConfirmNoticeEmail(result.email);
-          return;
-        }
-        setUser((prev) => toUserState(result.user, prev));
-        setSigned(true);
-        setAuthMode(false);
-        setView("communities");
-        setLocation("/communities");
-        window.scrollTo(0, 0);
-      } catch (signUpErr) {
-        setOb((prev) => ({
-          ...prev,
-          err:
-            signUpErr instanceof AuthServiceError
-              ? signUpErr.message
-              : "Could not create your account. Please try again.",
-        }));
+    try {
+      const result = await signUpWithPassword({
+        name: ob.name.trim(),
+        tag: ob.tag.trim(),
+        email: ob.email.trim(),
+        password: ob.pw,
+      });
+      if (result.status === "already-exists") {
+        setOb((prev) => ({ ...prev, err: ACCOUNT_ALREADY_EXISTS_MESSAGE }));
+        return;
       }
-    })();
+      setSports(ob.sports.slice());
+      setOb(initialOb());
+      if (result.status === "confirmation-required") {
+        setConfirmNoticeEmail(result.email);
+        return;
+      }
+      setUser((prev) => toUserState(result.user, prev));
+      setSigned(true);
+      setAuthMode(false);
+      setView("communities");
+      setLocation("/communities");
+      window.scrollTo(0, 0);
+    } catch (signUpErr) {
+      setOb((prev) => ({
+        ...prev,
+        err:
+          signUpErr instanceof AuthServiceError
+            ? signUpErr.message
+            : "Could not create your account. Please try again.",
+      }));
+    }
   }, [ob, setLocation, toast]);
 
   const dismissConfirmNotice = useCallback(() => {
@@ -813,6 +856,7 @@ export const ZoidPrototypeProvider: React.FC<{ children: React.ReactNode }> = ({
       a: user.name,
       c: user.c,
       t,
+      sp: normalizeCategory(postCat),
       l: 0,
       liked: false,
       replies: [],
@@ -828,7 +872,7 @@ export const ZoidPrototypeProvider: React.FC<{ children: React.ReactNode }> = ({
     setPimg(null);
     setPlink(null);
     setEmo(false);
-  }, [draft, pimg, plink, user.name, user.c]);
+  }, [draft, pimg, plink, postCat, user.name, user.c]);
 
   const publish = useCallback(() => {
     if (!w.t.trim() || !w.b.trim()) {
@@ -845,7 +889,7 @@ export const ZoidPrototypeProvider: React.FC<{ children: React.ReactNode }> = ({
       a: user.name,
       c: user.c,
       d: "Dec 16",
-      cat: w.cat,
+      cat: normalizeCategory(w.cat),
       l: 0,
       liked: false,
       min: Math.max(1, Math.round(w.b.split(/\s+/).length / 200)),
@@ -869,13 +913,25 @@ export const ZoidPrototypeProvider: React.FC<{ children: React.ReactNode }> = ({
   const value: ZoidContextValue = {
     signed,
     authReady,
+    loadingContent,
+    loadingMore,
+    pulseLoadingMore,
+    withLoading,
     setSigned,
     guestView,
     setGuestView,
     view,
     idx,
-    cat,
-    setCat,
+    communityCat,
+    setCommunityCat,
+    archiveCat,
+    setArchiveCat,
+    postCat,
+    setPostCat,
+    dynamicCats: categoriesInUse([
+      ...notes.map((n) => n.sp),
+      ...stories.map((s) => s.cat),
+    ]),
     authMode,
     setAuthMode,
     ptab,

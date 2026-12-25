@@ -103,6 +103,38 @@ export const SPORTS: [string, string][] = [
 
 export const CATS = ["All", ...SPORTS.map(([name]) => name)] as const;
 
+/** Every selectable sport category (dropdown source; users pick, never type). */
+export const SPORT_CATEGORIES: string[] = SPORTS.map(([name]) => name);
+
+/** Normalize a category label so duplicates never differ by case/spacing. */
+export function normalizeCategory(raw: string): string {
+  const clean = raw.trim().replace(/\s+/g, " ");
+  const known = SPORT_CATEGORIES.find(
+    (c) => c.toLowerCase() === clean.toLowerCase()
+  );
+  return known ?? clean;
+}
+
+/**
+ * Categories actually in use: the built-in sport list first, then any
+ * additional categories present in content (e.g. added later by the
+ * backend auto-categorization item), each once, case-insensitively.
+ */
+export function categoriesInUse(values: Array<string | undefined>): string[] {
+  const seen = new Set<string>(SPORT_CATEGORIES.map((c) => c.toLowerCase()));
+  const extra: string[] = [];
+  for (const v of values) {
+    if (!v) continue;
+    const norm = normalizeCategory(v);
+    const key = norm.toLowerCase();
+    if (!seen.has(key)) {
+      seen.add(key);
+      extra.push(norm);
+    }
+  }
+  return [...SPORT_CATEGORIES, ...extra];
+}
+
 export const G = [
   "linear-gradient(135deg,#3a4a3c,#9aa27a)",
   "linear-gradient(135deg,#2c3340,#7f8fa6)",

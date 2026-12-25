@@ -2,6 +2,7 @@ import React from "react";
 import { useZoid } from "@/contexts/ZoidPrototypeContext";
 import { SPORTS } from "@/lib/zoidData";
 import { Logo } from "./Shared";
+import { Spinner } from "./LoadingState";
 
 const GoogleMark: React.FC = () => (
   <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
@@ -36,6 +37,19 @@ export const AuthModal: React.FC = () => {
   const [forgotEmail, setForgotEmail] = React.useState("");
   const [newPassword, setNewPassword] = React.useState("");
   const [newPasswordConfirm, setNewPasswordConfirm] = React.useState("");
+  // One busy flag per async auth action so its button disables and
+  // shows a spinner while the request is in flight.
+  const [busy, setBusy] = React.useState<string | null>(null);
+
+  const runBusy = async (key: string, fn: () => Promise<unknown>) => {
+    if (busy) return;
+    setBusy(key);
+    try {
+      await fn();
+    } finally {
+      setBusy(null);
+    }
+  };
 
   if (confirmNoticeEmail) {
     return (
@@ -86,11 +100,11 @@ export const AuthModal: React.FC = () => {
             value={forgotEmail}
             onChange={(e) => setForgotEmail(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === "Enter") void requestReset(forgotEmail);
+              if (e.key === "Enter") void runBusy("reset", () => requestReset(forgotEmail));
             }}
           />
-          <button className="btn" onClick={() => void requestReset(forgotEmail)}>
-            Send reset link
+          <button className="btn" disabled={busy !== null} onClick={() => void runBusy("reset", () => requestReset(forgotEmail))}>
+            {busy === "reset" ? <><Spinner /> Sending…</> : "Send reset link"}
           </button>
           <p onClick={() => setShowForgot(false)}>
             Back to <span className="auth-link">sign in</span>
@@ -119,14 +133,15 @@ export const AuthModal: React.FC = () => {
             onChange={(e) => setNewPasswordConfirm(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Enter")
-                void completeRecovery(newPassword, newPasswordConfirm);
+                void runBusy("recovery", () => completeRecovery(newPassword, newPasswordConfirm));
             }}
           />
           <button
             className="btn"
-            onClick={() => void completeRecovery(newPassword, newPasswordConfirm)}
+            disabled={busy !== null}
+            onClick={() => void runBusy("recovery", () => completeRecovery(newPassword, newPasswordConfirm))}
           >
-            Update password
+            {busy === "recovery" ? <><Spinner /> Updating…</> : "Update password"}
           </button>
         </div>
       </div>
@@ -178,7 +193,7 @@ export const AuthModal: React.FC = () => {
               value={signInPassword}
               onChange={(e) => setSignInPassword(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === "Enter") void signIn(signInEmail, signInPassword);
+                if (e.key === "Enter") void runBusy("signin", () => signIn(signInEmail, signInPassword));
               }}
             />
             <p
@@ -192,16 +207,18 @@ export const AuthModal: React.FC = () => {
             </p>
             <button
               className="btn"
-              onClick={() => void signIn(signInEmail, signInPassword)}
+              disabled={busy !== null}
+              onClick={() => void runBusy("signin", () => signIn(signInEmail, signInPassword))}
             >
-              Continue
+              {busy === "signin" ? <><Spinner /> Signing in…</> : "Continue"}
             </button>
             <button
               type="button"
               className="btn grey up google-btn"
-              onClick={() => void signInGoogle()}
+              disabled={busy !== null}
+              onClick={() => void runBusy("google", () => signInGoogle())}
             >
-              <GoogleMark /> Continue with Google
+              {busy === "google" ? <><Spinner /> Redirecting…</> : <><GoogleMark /> Continue with Google</>}
             </button>
             <p onClick={() => auth("up")}>
               New here? <span className="auth-link">Sign up</span>
@@ -273,8 +290,12 @@ export const AuthModal: React.FC = () => {
               </div>
             )}
             {ob.err && <div className="err">{ob.err}</div>}
-            <button className="btn" onClick={nextStep}>
-              {ob.step < 3 ? "Next" : "Finish"}
+            <button
+              className="btn"
+              disabled={busy !== null}
+              onClick={() => void runBusy("signup", () => nextStep())}
+            >
+              {busy === "signup" ? <><Spinner /> Creating account…</> : ob.step < 3 ? "Next" : "Finish"}
             </button>
             {ob.step > 1 ? (
               <p
