@@ -53,6 +53,8 @@ function friendlySupabaseError(message: string): string {
     return ACCOUNT_ALREADY_EXISTS_MESSAGE;
   if (m.includes("password should be") || m.includes("weak password"))
     return "Password is too weak. Use at least 6 characters.";
+  if (m.includes("rate limit") || m.includes("too many requests") || m.includes("email rate limit"))
+    return "Too many reset emails requested. Please wait a few minutes, check your inbox and spam folder, then try again.";
   if (m.includes("failed to fetch") || m.includes("network"))
     return "Could not reach the server. Check your connection and try again.";
   return message;

@@ -22,6 +22,8 @@ export const AuthModal: React.FC = () => {
 
   const [signInEmail, setSignInEmail] = React.useState("");
   const [signInPassword, setSignInPassword] = React.useState("");
+  const [showForgot, setShowForgot] = React.useState(false);
+  const [forgotEmail, setForgotEmail] = React.useState("");
   const [newPassword, setNewPassword] = React.useState("");
   const [newPasswordConfirm, setNewPasswordConfirm] = React.useState("");
 
@@ -43,6 +45,46 @@ export const AuthModal: React.FC = () => {
           <button className="btn" onClick={dismissConfirmNotice}>
             OK
           </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (showForgot) {
+    return (
+      <div
+        className="modal"
+        onClick={(e) => {
+          if (e.target === e.currentTarget) setShowForgot(false);
+        }}
+      >
+        <div>
+          <button
+            className="modal-close"
+            type="button"
+            aria-label="Close"
+            onClick={() => setShowForgot(false)}
+          >
+            &times;
+          </button>
+          <Logo centered />
+          <h2>Forgot password?</h2>
+          <p className="sub">Enter your email and we&rsquo;ll send you a link to reset your password.</p>
+          <input
+            type="email"
+            placeholder="Email"
+            value={forgotEmail}
+            onChange={(e) => setForgotEmail(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") void requestReset(forgotEmail);
+            }}
+          />
+          <button className="btn" onClick={() => void requestReset(forgotEmail)}>
+            Send reset link
+          </button>
+          <p onClick={() => setShowForgot(false)}>
+            Back to <span className="auth-link">sign in</span>
+          </p>
         </div>
       </div>
     );
@@ -131,7 +173,10 @@ export const AuthModal: React.FC = () => {
             />
             <p
               className="forgot-link"
-              onClick={() => void requestReset(signInEmail)}
+              onClick={() => {
+                setForgotEmail(signInEmail);
+                setShowForgot(true);
+              }}
             >
               Forgot password?
             </p>

@@ -380,7 +380,7 @@ export const ZoidPrototypeProvider: React.FC<{ children: React.ReactNode }> = ({
     async (email: string): Promise<boolean> => {
       const cleanEmail = email.trim();
       if (!/^\S+@\S+\.\S+$/.test(cleanEmail)) {
-        toast("Enter your email address first, then tap Forgot password.");
+        toast("Enter a valid email address.");
         return false;
       }
       try {
