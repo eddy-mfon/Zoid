@@ -15,6 +15,12 @@ export interface UpdateProfileInput {
   /** A gradient preset, an uploaded `covers/...` public URL, or "" to clear. */
   cover?: string;
   bio?: string;
+  /**
+   * Sports the member follows (Item 3): canonical names from the
+   * frontend SPORTS list. An empty array clears the preferences.
+   * The backend validates every entry against its supported list.
+   */
+  favoriteSports?: string[];
 }
 
 export type ProfileImagePurpose = "avatars" | "covers";
@@ -85,6 +91,17 @@ export async function updateCurrentProfile(
     );
   }
   return payload.data;
+}
+
+/**
+ * Save only the favourite-sports preference (`PATCH /profiles/me`
+ * with `favoriteSports`) and return the updated account profile.
+ * Used right after signup, before the member has a profile to edit.
+ */
+export async function updateFavoriteSports(
+  favoriteSports: string[]
+): Promise<BackendCurrentUser> {
+  return updateCurrentProfile({ favoriteSports });
 }
 
 /**

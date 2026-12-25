@@ -5,6 +5,7 @@ import {
   COVERS,
   DEF,
   NoteItem,
+  SPORTS,
   StoryItem,
 } from "@/lib/zoidData";
 import { Hero } from "@/components/prototype/Hero";
@@ -443,6 +444,34 @@ const EditPanel: React.FC = () => {
         maxLength={500}
       />
       <p className="fhint">{ed.bio.length}/500</p>
+      <h3 style={{ marginTop: "16px" }}>Favorite sports</h3>
+      <p className="fhint">
+        Sports you follow. Your feed puts stories and posts from these
+        first.
+      </p>
+      <div className="sg">
+        {SPORTS.map(([name, emoji]) => (
+          <button
+            key={name}
+            type="button"
+            className={`chp${ed.sports.includes(name) ? " on" : ""}`}
+            onClick={() =>
+              setEd((prev) =>
+                prev
+                  ? {
+                      ...prev,
+                      sports: prev.sports.includes(name)
+                        ? prev.sports.filter((s) => s !== name)
+                        : [...prev.sports, name],
+                    }
+                  : prev
+              )
+            }
+          >
+            {emoji} {name}
+          </button>
+        ))}
+      </div>
       <h3>Cover</h3>
       <div className="cvp" style={{ background: ed.cover }} />
       <div className="swat">

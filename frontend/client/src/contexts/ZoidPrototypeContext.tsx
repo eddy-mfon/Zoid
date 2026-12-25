@@ -29,11 +29,16 @@ import {
   signInWithPassword,
   signOut as signOutFromBackend,
   signUpWithPassword,
+  sportsFromAccount,
+  stashPendingSports,
+  takePendingSports,
   toUserState,
   updatePassword,
+  type BackendCurrentUser,
 } from "@/lib/authService";
 import {
   updateCurrentProfile,
+  updateFavoriteSports,
   uploadProfileImage,
   type UpdateProfileInput,
 } from "@/lib/profileService";
@@ -61,6 +66,8 @@ export interface EditProfileDraft {
   bio: string;
   cover: string;
   avatar: string | null;
+  /** Sports picked in the edit panel (saved with the profile). */
+  sports: string[];
   /** Newly picked image files waiting to upload on save. */
   avatarFile?: File | null;
   coverFile?: File | null;
@@ -282,6 +289,30 @@ export const ZoidPrototypeProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const bump = useCallback(() => setVersion((v) => v + 1), []);
 
+  // Apply a loaded account's sports to local state. When the account
+  // has no sports saved yet but onboarding picks are stashed (email
+  // confirmation flow), flush them to the backend once and use them.
+  const applyAccountSports = useCallback(async (account: BackendCurrentUser) => {
+    const saved = sportsFromAccount(account, []);
+    if (saved.length === 0) {
+      const pending = takePendingSports(account.email);
+      if (pending && pending.length > 0) {
+        try {
+          const updated = await updateFavoriteSports(pending);
+          setSports(sportsFromAccount(updated, pending));
+          return;
+        } catch {
+          // Keep the picks locally; they will be offered again on the
+          // next sign-in via the stash if this save keeps failing.
+          stashPendingSports(account.email ?? "", pending);
+          setSports(pending);
+          return;
+        }
+      }
+    }
+    setSports((prev) => sportsFromAccount(account, prev));
+  }, []);
+
   const withLoading = useCallback(async <T,>(fn: () => Promise<T>): Promise<T> => {
     setLoadingContent(true);
     try {
@@ -326,6 +357,7 @@ export const ZoidPrototypeProvider: React.FC<{ children: React.ReactNode }> = ({
         }
         setUser((prev) => toUserState(account, prev));
         setSigned(true);
+        void applyAccountSports(account);
         // Reload: stay on the exact page the URL names (e.g. /profile,
         // /archives, /archives/3) instead of falling back to the default
         // "communities" view. "/" or unknown paths keep the default view.
@@ -344,7 +376,7 @@ export const ZoidPrototypeProvider: React.FC<{ children: React.ReactNode }> = ({
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [applyAccountSports]);
 
   // Password-recovery link landed: Supabase creates a session and
   // fires PASSWORD_RECOVERY. Show the set-new-password view until
@@ -365,6 +397,7 @@ export const ZoidPrototypeProvider: React.FC<{ children: React.ReactNode }> = ({
               if (!account) return;
               setUser((prev) => toUserState(account, prev));
               setSigned(true);
+              void applyAccountSports(account);
               setAuthMode(false);
               // OAuth returns to the URL we left from: honor it (no
               // forced redirect to /communities).
@@ -380,7 +413,7 @@ export const ZoidPrototypeProvider: React.FC<{ children: React.ReactNode }> = ({
       }
     );
     return () => subscription.subscription.unsubscribe();
-  }, [isRecovering]);
+  }, [isRecovering, applyAccountSports]);
 
   useEffect(() => {
     const id = window.setInterval(() => {
@@ -501,6 +534,7 @@ export const ZoidPrototypeProvider: React.FC<{ children: React.ReactNode }> = ({
       try {
         const account = await signInWithPassword({ email: cleanEmail, password });
         setUser((prev) => toUserState(account, prev));
+        await applyAccountSports(account);
       } catch (err) {
         toast(err instanceof AuthServiceError ? err.message : "Sign-in failed. Please try again.");
         return false;
@@ -592,7 +626,10 @@ export const ZoidPrototypeProvider: React.FC<{ children: React.ReactNode }> = ({
       // The recovery session is a real session: load the profile and
       // enter the app, same as a normal sign-in.
       const account = await getRestoredCurrentUser().catch(() => null);
-      if (account) setUser((prev) => toUserState(account, prev));
+      if (account) {
+        setUser((prev) => toUserState(account, prev));
+        await applyAccountSports(account);
+      }
       setSigned(true);
       setAuthMode(false);
       setView("communities");
@@ -601,7 +638,7 @@ export const ZoidPrototypeProvider: React.FC<{ children: React.ReactNode }> = ({
       toast("Password updated. Welcome back to ZOID.");
       return true;
     },
-    [setLocation, toast]
+    [setLocation, toast, applyAccountSports]
   );
 
   const toggleSport = useCallback((sport: string) => {
@@ -653,13 +690,28 @@ export const ZoidPrototypeProvider: React.FC<{ children: React.ReactNode }> = ({
         setOb((prev) => ({ ...prev, err: ACCOUNT_ALREADY_EXISTS_MESSAGE }));
         return;
       }
-      setSports(ob.sports.slice());
+      const pickedSports = ob.sports.slice();
+      setSports(pickedSports);
       setOb(initialOb());
       if (result.status === "confirmation-required") {
+        // No session yet: stash the picks so the first sign-in after
+        // confirming the email saves them to the backend.
+        stashPendingSports(result.email, pickedSports);
         setConfirmNoticeEmail(result.email);
         return;
       }
-      setUser((prev) => toUserState(result.user, prev));
+      // Signed in right away: save the picks now. A failure here
+      // (e.g. the backend predates Item 3) must not block entry —
+      // the picks stay applied locally for this session and the
+      // member can re-save them from Edit profile.
+      try {
+        const updated = await updateFavoriteSports(pickedSports);
+        setUser((prev) => toUserState(updated, prev));
+        setSports(sportsFromAccount(updated, pickedSports));
+      } catch {
+        /* local picks already applied above */
+        setUser((prev) => toUserState(result.user, prev));
+      }
       setSigned(true);
       setAuthMode(false);
       setView("communities");
@@ -674,7 +726,7 @@ export const ZoidPrototypeProvider: React.FC<{ children: React.ReactNode }> = ({
             : "Could not create your account. Please try again.",
       }));
     }
-  }, [ob, setLocation, toast]);
+  }, [ob, setLocation]);
 
   const dismissConfirmNotice = useCallback(() => {
     setConfirmNoticeEmail(null);
@@ -688,9 +740,10 @@ export const ZoidPrototypeProvider: React.FC<{ children: React.ReactNode }> = ({
       bio: user.bio,
       cover: user.cover,
       avatar: user.avatar,
+      sports: sports.slice(),
     });
     setEdit(true);
-  }, [user]);
+  }, [user, sports]);
 
   // Latest saveProfile for the Retry action (avoids stale closures).
   // Declared before saveProfile so the retry callback can reference it.
@@ -719,6 +772,12 @@ export const ZoidPrototypeProvider: React.FC<{ children: React.ReactNode }> = ({
         displayName,
         bio: ed.bio,
       };
+      // Sports are saved with the profile only when the picks changed,
+      // so an untouched save never rewrites the stored preferences.
+      const sportsChanged =
+        ed.sports.length !== sports.length ||
+        ed.sports.some((s) => !sports.includes(s));
+      if (sportsChanged) input.favoriteSports = ed.sports.slice();
       if (username !== user.tag.replace(/^@+/, "").toLowerCase()) {
         input.username = username;
       }
@@ -758,6 +817,9 @@ export const ZoidPrototypeProvider: React.FC<{ children: React.ReactNode }> = ({
       }
       const account = await updateCurrentProfile(input);
       setUser((prev) => toUserState(account, prev));
+      if (sportsChanged) {
+        setSports(sportsFromAccount(account, ed.sports));
+      }
       setEdit(false);
       toast("Profile saved.");
     } catch (err) {
@@ -780,7 +842,7 @@ export const ZoidPrototypeProvider: React.FC<{ children: React.ReactNode }> = ({
     } finally {
       setSavingProfile(false);
     }
-  }, [ed, savingProfile, user, toast]);
+  }, [ed, savingProfile, user, sports, toast]);
   saveProfileRef.current = saveProfile;
 
   const openItem = useCallback(

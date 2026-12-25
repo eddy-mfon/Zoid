@@ -1,5 +1,5 @@
 /* ZOID — Accounts service: Supabase Auth + backend session profile */
-import type { UserState } from "@/lib/zoidData";
+import { SPORTS, type UserState } from "@/lib/zoidData";
 import { API_BASE_URL, getSupabaseClient, isSupabaseConfigured } from "@/lib/supabaseClient";
 
 /** Shape returned by `GET /api/v1/auth/me` (backend AuthService.getCurrentUser). */
@@ -15,6 +15,12 @@ export interface BackendCurrentUser {
   phone: string | null;
   location: string | null;
   specialty: string | null;
+  /**
+   * Sports the member follows (Item 3), owner-only. Optional because
+   * an older deployed backend may not send it yet; treat a missing
+   * field as "unknown", never as "no sports picked".
+   */
+  favoriteSports?: string[];
   isVerified: boolean;
   createdAt: string;
   updatedAt: string;
@@ -87,6 +93,10 @@ async function fetchCurrentUser(accessToken: string): Promise<BackendCurrentUser
     throw new AuthServiceError(
       payload?.message ?? "Could not load your account. Please try again."
     );
+  }
+  // Defensive: keep only known sports, canonical casing, no duplicates.
+  if (Array.isArray(payload.data.favoriteSports)) {
+    payload.data.favoriteSports = normalizeSports(payload.data.favoriteSports);
   }
   return payload.data;
 }
@@ -271,4 +281,71 @@ export function toUserState(
     joined,
     email: account.email ?? fallback.email,
   };
+}
+
+/** Canonicalize a sports list against the supported SPORTS names. */
+function normalizeSports(values: string[]): string[] {
+  const known = new Map(SPORTS.map(([name]) => [name.toLowerCase(), name]));
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const value of values) {
+    if (typeof value !== "string") continue;
+    const name = known.get(value.trim().replace(/\s+/g, " ").toLowerCase());
+    if (name && !seen.has(name)) {
+      seen.add(name);
+      result.push(name);
+    }
+  }
+  return result;
+}
+
+/**
+ * Sports to use after loading an account: the backend list when the
+ * field is present (possibly empty — the member cleared or never
+ * picked any), otherwise keep the current local picks so an older
+ * backend never wipes a fresh signup's selections.
+ */
+export function sportsFromAccount(
+  account: BackendCurrentUser,
+  fallback: string[]
+): string[] {
+  return Array.isArray(account.favoriteSports)
+    ? normalizeSports(account.favoriteSports)
+    : fallback;
+}
+
+/**
+ * Pending onboarding sports (Item 3): when email confirmation is on,
+ * signup returns no session, so the picks are stashed locally keyed
+ * by email and flushed to the backend on the first sign-in.
+ */
+const PENDING_SPORTS_KEY = "zoid.pendingSports";
+
+export function stashPendingSports(email: string, sports: string[]): void {
+  try {
+    const store = JSON.parse(
+      window.localStorage.getItem(PENDING_SPORTS_KEY) ?? "{}"
+    ) as Record<string, string[]>;
+    store[email.trim().toLowerCase()] = normalizeSports(sports);
+    window.localStorage.setItem(PENDING_SPORTS_KEY, JSON.stringify(store));
+  } catch {
+    /* storage unavailable: picks simply won't survive confirmation */
+  }
+}
+
+export function takePendingSports(email: string | null | undefined): string[] | null {
+  if (!email) return null;
+  try {
+    const key = email.trim().toLowerCase();
+    const store = JSON.parse(
+      window.localStorage.getItem(PENDING_SPORTS_KEY) ?? "{}"
+    ) as Record<string, string[]>;
+    const sports = store[key];
+    if (!Array.isArray(sports)) return null;
+    delete store[key];
+    window.localStorage.setItem(PENDING_SPORTS_KEY, JSON.stringify(store));
+    return normalizeSports(sports);
+  } catch {
+    return null;
+  }
 }
