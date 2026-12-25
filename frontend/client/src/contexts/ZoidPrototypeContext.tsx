@@ -21,11 +21,14 @@ import {
   ACCOUNT_ALREADY_EXISTS_MESSAGE,
   AuthServiceError,
   getRestoredCurrentUser,
+  requestPasswordReset,
   signInWithPassword,
   signOut as signOutFromBackend,
   signUpWithPassword,
   toUserState,
+  updatePassword,
 } from "@/lib/authService";
+import { getSupabaseClient } from "@/lib/supabaseClient";
 
 export type AuthMode = false | "in" | "up";
 export type GuestView = "landing" | "archives" | "story" | "note";
@@ -109,6 +112,9 @@ interface ZoidContextValue {
   auth: (m: "in" | "up") => void;
   signIn: (email?: string, password?: string) => Promise<boolean>;
   signOut: () => void;
+  requestReset: (email: string) => Promise<boolean>;
+  isRecovering: boolean;
+  completeRecovery: (password: string, confirm: string) => Promise<boolean>;
   nextStep: () => void;
   toggleSport: (sport: string) => void;
   openEdit: () => void;
@@ -194,6 +200,7 @@ export const ZoidPrototypeProvider: React.FC<{ children: React.ReactNode }> = ({
   const [w, setW] = useState<WriteDraft>({ t: "", s: "", cat: "Football", b: "" });
   const [ob, setOb] = useState<OnboardingState>(initialOb);
   const [confirmNoticeEmail, setConfirmNoticeEmail] = useState<string | null>(null);
+  const [isRecovering, setIsRecovering] = useState(false);
   const [user, setUser] = useState<UserState>(initial.initialUser);
   const [notes, setNotes] = useState<NoteItem[]>(initial.NOTES);
   const [stories, setStories] = useState<StoryItem[]>(initial.STORIES);
@@ -221,6 +228,21 @@ export const ZoidPrototypeProvider: React.FC<{ children: React.ReactNode }> = ({
     return () => {
       cancelled = true;
     };
+  }, []);
+
+  // Password-recovery link landed: Supabase creates a session and
+  // fires PASSWORD_RECOVERY. Show the set-new-password view until
+  // the user submits (or the session is consumed by sign-out).
+  useEffect(() => {
+    const supabase = getSupabaseClient();
+    if (!supabase) return;
+    const { data: subscription } = supabase.auth.onAuthStateChange(
+      (event) => {
+        if (event === "PASSWORD_RECOVERY") setIsRecovering(true);
+        if (event === "SIGNED_OUT") setIsRecovering(false);
+      }
+    );
+    return () => subscription.subscription.unsubscribe();
   }, []);
 
   useEffect(() => {
@@ -339,13 +361,79 @@ export const ZoidPrototypeProvider: React.FC<{ children: React.ReactNode }> = ({
   );
 
   const signOut = useCallback(() => {
-    void signOutFromBackend().catch(() => undefined);
+    // Clear local auth state immediately (and reset the profile to
+    // the signed-out defaults so nothing from this account lingers),
+    // then revoke the Supabase session in the background.
     setSigned(false);
+    setIsRecovering(false);
+    setUser(initial.initialUser);
+    setSports([]);
+    setConfirmNoticeEmail(null);
     setGuestView("landing");
     setView("communities");
     setLocation("/");
     window.scrollTo(0, 0);
+    void signOutFromBackend().catch(() => undefined);
   }, [setLocation]);
+
+  const requestReset = useCallback(
+    async (email: string): Promise<boolean> => {
+      const cleanEmail = email.trim();
+      if (!/^\S+@\S+\.\S+$/.test(cleanEmail)) {
+        toast("Enter your email address first, then tap Forgot password.");
+        return false;
+      }
+      try {
+        await requestPasswordReset(cleanEmail);
+      } catch (err) {
+        toast(
+          err instanceof AuthServiceError
+            ? err.message
+            : "Could not send the reset email. Please try again."
+        );
+        return false;
+      }
+      setConfirmNoticeEmail(cleanEmail);
+      return true;
+    },
+    [toast]
+  );
+
+  const completeRecovery = useCallback(
+    async (password: string, confirm: string): Promise<boolean> => {
+      if (password.length < 6) {
+        toast("Password needs at least 6 characters.");
+        return false;
+      }
+      if (password !== confirm) {
+        toast("Passwords do not match.");
+        return false;
+      }
+      try {
+        await updatePassword(password);
+      } catch (err) {
+        toast(
+          err instanceof AuthServiceError
+            ? err.message
+            : "Could not update your password. Please try again."
+        );
+        return false;
+      }
+      setIsRecovering(false);
+      // The recovery session is a real session: load the profile and
+      // enter the app, same as a normal sign-in.
+      const account = await getRestoredCurrentUser().catch(() => null);
+      if (account) setUser((prev) => toUserState(account, prev));
+      setSigned(true);
+      setAuthMode(false);
+      setView("communities");
+      setLocation("/communities");
+      window.scrollTo(0, 0);
+      toast("Password updated. Welcome back to ZOID.");
+      return true;
+    },
+    [setLocation, toast]
+  );
 
   const toggleSport = useCallback((sport: string) => {
     setOb((prev) => {
@@ -628,6 +716,9 @@ export const ZoidPrototypeProvider: React.FC<{ children: React.ReactNode }> = ({
     auth,
     signIn,
     signOut,
+    requestReset,
+    isRecovering,
+    completeRecovery,
     nextStep,
     toggleSport,
     openEdit,

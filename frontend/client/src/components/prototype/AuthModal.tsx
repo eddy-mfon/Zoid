@@ -15,10 +15,15 @@ export const AuthModal: React.FC = () => {
     toggleSport,
     confirmNoticeEmail,
     dismissConfirmNotice,
+    requestReset,
+    isRecovering,
+    completeRecovery,
   } = useZoid();
 
   const [signInEmail, setSignInEmail] = React.useState("");
   const [signInPassword, setSignInPassword] = React.useState("");
+  const [newPassword, setNewPassword] = React.useState("");
+  const [newPasswordConfirm, setNewPasswordConfirm] = React.useState("");
 
   if (confirmNoticeEmail) {
     return (
@@ -27,9 +32,9 @@ export const AuthModal: React.FC = () => {
           <Logo centered />
           <h2>Check your email</h2>
           <p className="notice-body">
-            We sent a confirmation link to{" "}
+            We sent a link to{" "}
             <span className="notice-email">{confirmNoticeEmail}</span>. Open
-            it to activate your account, then come back and sign in.
+            it to continue — then come back and sign in.
           </p>
           <p className="notice-hint">
             It may take a minute to arrive — check your spam folder if you
@@ -37,6 +42,39 @@ export const AuthModal: React.FC = () => {
           </p>
           <button className="btn" onClick={dismissConfirmNotice}>
             OK
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (isRecovering) {
+    return (
+      <div className="modal notice">
+        <div>
+          <Logo centered />
+          <h2>Set a new password</h2>
+          <input
+            type="password"
+            placeholder="New password"
+            value={newPassword}
+            onChange={(e) => setNewPassword(e.target.value)}
+          />
+          <input
+            type="password"
+            placeholder="Confirm new password"
+            value={newPasswordConfirm}
+            onChange={(e) => setNewPasswordConfirm(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter")
+                void completeRecovery(newPassword, newPasswordConfirm);
+            }}
+          />
+          <button
+            className="btn"
+            onClick={() => void completeRecovery(newPassword, newPasswordConfirm)}
+          >
+            Update password
           </button>
         </div>
       </div>
@@ -91,6 +129,12 @@ export const AuthModal: React.FC = () => {
                 if (e.key === "Enter") void signIn(signInEmail, signInPassword);
               }}
             />
+            <p
+              className="forgot-link"
+              onClick={() => void requestReset(signInEmail)}
+            >
+              Forgot password?
+            </p>
             <button
               className="btn"
               onClick={() => void signIn(signInEmail, signInPassword)}

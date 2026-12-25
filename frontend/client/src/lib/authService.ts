@@ -145,10 +145,35 @@ export async function signInWithPassword(input: {
   return fetchCurrentUser(data.session.access_token);
 }
 
+/** Send the Supabase password-recovery email. Redirects back to the app root. */
+export async function requestPasswordReset(email: string): Promise<void> {
+  const supabase = requireClient();
+  const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+    redirectTo: window.location.origin,
+  });
+  if (error) throw new AuthServiceError(friendlySupabaseError(error.message));
+}
+
+/** Set a new password for the recovery session created from the email link. */
+export async function updatePassword(newPassword: string): Promise<void> {
+  const supabase = requireClient();
+  const { error } = await supabase.auth.updateUser({ password: newPassword });
+  if (error) throw new AuthServiceError(friendlySupabaseError(error.message));
+}
+
 export async function signOut(): Promise<void> {
   const supabase = getSupabaseClient();
   if (!supabase) return;
-  await supabase.auth.signOut();
+  try {
+    // Revoke the refresh token server-side (global scope) so the
+    // session cannot be restored on another device/browser.
+    const { error } = await supabase.auth.signOut({ scope: "global" });
+    if (error) throw error;
+  } catch {
+    // Network/server failure: still clear the local session so this
+    // browser is signed out and a refresh cannot silently restore it.
+    await supabase.auth.signOut({ scope: "local" }).catch(() => undefined);
+  }
 }
 
 /** Restore the signed-in account on page load, if a session exists. */

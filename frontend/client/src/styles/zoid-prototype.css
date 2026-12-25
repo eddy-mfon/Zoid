@@ -135,6 +135,7 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 .modal.notice .notice-body { color: var(--text); font-size: 15px; line-height: 1.55; margin: 0 0 10px; cursor: default; }
 .modal.notice .notice-email { color: var(--accent); font-weight: 600; overflow-wrap: anywhere; }
 .modal.notice .notice-hint { font-size: 13px; line-height: 1.5; margin: 0 0 20px; cursor: default; }
+.modal .forgot-link { text-align: right; margin: -4px 0 14px; }
 .get { position: fixed; right: 20px; bottom: 20px; background: #1d1e20; border: 1px solid var(--line); border-radius: 10px; padding: 10px 16px; font-weight: 600; font-size: 14px; z-index: 6; }
 @media (max-width: 1100px) {
   .grid { columns: 3; }
