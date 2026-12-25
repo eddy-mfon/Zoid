@@ -204,7 +204,7 @@ export const AuthModal: React.FC = () => {
               <GoogleMark /> Continue with Google
             </button>
             <p onClick={() => auth("up")}>
-              New here? <span className="auth-link">Tell your story</span>
+              New here? <span className="auth-link">Sign up</span>
             </p>
           </>
         ) : (
