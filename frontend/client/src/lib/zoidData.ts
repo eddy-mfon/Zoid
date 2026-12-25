@@ -332,7 +332,6 @@ export function createInitialStore() {
       c: "#6b3a52",
       t: "Building a home for sports stories. Tell me which game shaped you.",
       l: 37,
-      me: true,
     }),
   ];
 
@@ -376,14 +375,16 @@ export function createInitialStore() {
       l: 52,
       min: 3,
       photo: STORY_PHOTOS[7],
-      me: true,
     })
   );
 
+  // Signed-out placeholder only. Signed-in users always map their real
+  // backend profile over this (see toUserState), so new accounts start
+  // clean: no bio, no posts, no stories of their own.
   const initialUser: UserState = {
     name: "Eddy",
     tag: "@eddy",
-    bio: "Writing about the games we grew up on.",
+    bio: "",
     cover: COVERS[0],
     avatar: null,
     joined: "Dec 2026",

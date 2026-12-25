@@ -11,6 +11,8 @@ import React from "react";
 export interface ToastData {
   id: number;
   message: string;
+  /** Optional inline action button (e.g. "Retry" after a failed save). */
+  action?: { label: string; onClick: () => void };
 }
 
 const BASE_MS = 2600;
@@ -35,6 +37,15 @@ export const Toast: React.FC<{ toast: ToastData | null; leaving: boolean }> = ({
       aria-live="polite"
     >
       {toast.message}
+      {toast.action && (
+        <button
+          type="button"
+          className="toast-action"
+          onClick={() => toast.action?.onClick()}
+        >
+          {toast.action.label}
+        </button>
+      )}
     </div>
   );
 };

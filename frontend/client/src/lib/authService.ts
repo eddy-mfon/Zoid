@@ -254,9 +254,20 @@ export function toUserState(
     ...fallback,
     name: account.displayName?.trim() || fallback.name,
     tag: account.username ? `@${account.username}` : fallback.tag,
-    bio: account.bio?.trim() ? account.bio : fallback.bio,
-    avatar: account.avatarUrl ?? fallback.avatar,
-    cover: coverToBackground(account.coverUrl, fallback.cover),
+    // New accounts have no bio yet: show empty, never a fallback bio.
+    bio: account.bio ?? "",
+    // A null avatarUrl from the backend means the user removed their
+    // avatar: respect it instead of resurrecting the fallback avatar.
+    // (The fallback only applies while account data is incomplete,
+    // e.g. a signup response without an avatar field.)
+    avatar:
+      account.avatarUrl !== undefined ? account.avatarUrl : fallback.avatar,
+    // A cleared cover (coverUrl: null) falls back to the default cover
+    // for display; a missing field keeps the current cover.
+    cover:
+      account.coverUrl !== undefined
+        ? coverToBackground(account.coverUrl, fallback.cover)
+        : fallback.cover,
     joined,
     email: account.email ?? fallback.email,
   };

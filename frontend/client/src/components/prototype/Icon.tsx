@@ -20,6 +20,7 @@ export type IconName =
   | "about"
   | "out"
   | "upload"
+  | "trash"
   | "bell"
   | "mail"
   | "moon";
@@ -150,6 +151,12 @@ export const Icon: React.FC<{ name: IconName }> = ({ name }) => {
       return (
         <svg viewBox="0 0 24 24">
           <path d="M12 16V4M7.5 8.5L12 4l4.5 4.5M4 15v3a2 2 0 002 2h12a2 2 0 002-2v-3" />
+        </svg>
+      );
+    case "trash":
+      return (
+        <svg viewBox="0 0 24 24">
+          <path d="M4 7h16M10 7V5a1 1 0 011-1h2a1 1 0 011 1v2M6 7l1 13a1 1 0 001 1h8a1 1 0 001-1l1-13M10 11v6M14 11v6" />
         </svg>
       );
     case "bell":

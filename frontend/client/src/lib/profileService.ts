@@ -6,7 +6,11 @@ import { API_BASE_URL, getSupabaseClient } from "@/lib/supabaseClient";
 export interface UpdateProfileInput {
   username?: string;
   displayName?: string;
-  /** Canonical public URL of a server-issued `avatars/...` upload. */
+  /**
+   * Canonical public URL of a server-issued `avatars/...` upload,
+   * or "" to remove the avatar (backend clears it and deletes the
+   * previously uploaded file from Storage).
+   */
   avatarUrl?: string;
   /** A gradient preset, an uploaded `covers/...` public URL, or "" to clear. */
   cover?: string;
@@ -36,6 +40,15 @@ function friendlyProfileError(status: number, message?: string): string {
   if (status === 401) return "Your session has expired. Please sign in again.";
   if (status === 409) return "That username is already taken.";
   if (status === 404) return "Your profile could not be found. Please sign in again.";
+  // The deployed backend predates profile covers (Item 2): it rejects
+  // the `cover` field / `covers` purpose. Say so plainly instead of
+  // surfacing the raw validation message.
+  if (message && (/property cover\b|cover property|unsupported.*cover|cover.*not.*(supported|exist|allow)/i.test(message) || /property covers?\b/i.test(message))) {
+    return "Profile covers aren't available on the server yet. Please try again after the next backend update — your other changes weren't saved either, so please save again then.";
+  }
+  if (message && /should not exist/i.test(message)) {
+    return "That profile option isn't available on the server yet. Please try again after the next backend update.";
+  }
   return message ?? "Could not save your profile. Please try again.";
 }
 
