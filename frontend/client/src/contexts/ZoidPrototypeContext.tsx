@@ -22,6 +22,7 @@ import {
   AuthServiceError,
   getRestoredCurrentUser,
   requestPasswordReset,
+  signInWithGoogle,
   signInWithPassword,
   signOut as signOutFromBackend,
   signUpWithPassword,
@@ -114,6 +115,7 @@ interface ZoidContextValue {
   rank: <T extends { sp?: string; cat?: string }>(list: T[]) => T[];
   auth: (m: "in" | "up") => void;
   signIn: (email?: string, password?: string) => Promise<boolean>;
+  signInGoogle: () => Promise<void>;
   signOut: () => void;
   requestReset: (email: string) => Promise<boolean>;
   isRecovering: boolean;
@@ -243,13 +245,26 @@ export const ZoidPrototypeProvider: React.FC<{ children: React.ReactNode }> = ({
     const supabase = getSupabaseClient();
     if (!supabase) return;
     const { data: subscription } = supabase.auth.onAuthStateChange(
-      (event) => {
+      (event, session) => {
         if (event === "PASSWORD_RECOVERY") setIsRecovering(true);
         if (event === "SIGNED_OUT") setIsRecovering(false);
+        // OAuth (e.g. Google) redirect back creates a session here.
+        // Load the backend profile and enter the app, unless this is
+        // the recovery session (handled by the set-password view).
+        if (event === "SIGNED_IN" && session && !isRecovering) {
+          void getRestoredCurrentUser()
+            .then((account) => {
+              if (!account) return;
+              setUser((prev) => toUserState(account, prev));
+              setSigned(true);
+              setAuthMode(false);
+            })
+            .catch(() => undefined);
+        }
       }
     );
     return () => subscription.subscription.unsubscribe();
-  }, []);
+  }, [isRecovering]);
 
   useEffect(() => {
     const id = window.setInterval(() => {
@@ -378,6 +393,20 @@ export const ZoidPrototypeProvider: React.FC<{ children: React.ReactNode }> = ({
     },
     [setLocation, toast]
   );
+
+  const signInGoogle = useCallback(async (): Promise<void> => {
+    try {
+      // Redirects the browser to Google; on return the SIGNED_IN
+      // listener above loads the profile and enters the app.
+      await signInWithGoogle();
+    } catch (err) {
+      toast(
+        err instanceof AuthServiceError
+          ? err.message
+          : "Google sign-in failed. Please try again."
+      );
+    }
+  }, [toast]);
 
   const signOut = useCallback(() => {
     // Clear local auth state immediately (and reset the profile to
@@ -736,6 +765,7 @@ export const ZoidPrototypeProvider: React.FC<{ children: React.ReactNode }> = ({
     rank,
     auth,
     signIn,
+    signInGoogle,
     signOut,
     requestReset,
     isRecovering,

@@ -147,6 +147,26 @@ export async function signInWithPassword(input: {
   return fetchCurrentUser(data.session.access_token);
 }
 
+/**
+ * Start Google OAuth via Supabase. The browser leaves the app to
+ * Google, then returns to the app root with a Supabase session —
+ * the same session restore used for email sign-in then loads the
+ * backend profile. Requires the Google provider to be enabled in
+ * Supabase (Authentication → Providers → Google) with a Google
+ * OAuth client whose redirect URI is the Supabase callback URL.
+ */
+export async function signInWithGoogle(): Promise<void> {
+  const supabase = requireClient();
+  const { error } = await supabase.auth.signInWithOAuth({
+    provider: "google",
+    options: {
+      redirectTo: window.location.origin,
+      queryParams: { access_type: "offline", prompt: "consent" },
+    },
+  });
+  if (error) throw new AuthServiceError(friendlySupabaseError(error.message));
+}
+
 /** Send the Supabase password-recovery email. Redirects back to the app root. */
 export async function requestPasswordReset(email: string): Promise<void> {
   const supabase = requireClient();
