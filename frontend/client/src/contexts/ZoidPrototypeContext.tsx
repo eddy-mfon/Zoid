@@ -18,6 +18,7 @@ import {
   ViewName,
 } from "@/lib/zoidData";
 import {
+  ACCOUNT_ALREADY_EXISTS_MESSAGE,
   AuthServiceError,
   getRestoredCurrentUser,
   signInWithPassword,
@@ -96,6 +97,8 @@ interface ZoidContextValue {
   setW: React.Dispatch<React.SetStateAction<WriteDraft>>;
   ob: OnboardingState;
   setOb: React.Dispatch<React.SetStateAction<OnboardingState>>;
+  confirmNoticeEmail: string | null;
+  dismissConfirmNotice: () => void;
   user: UserState;
   notes: NoteItem[];
   stories: StoryItem[];
@@ -190,6 +193,7 @@ export const ZoidPrototypeProvider: React.FC<{ children: React.ReactNode }> = ({
   const [sports, setSports] = useState<string[]>([]);
   const [w, setW] = useState<WriteDraft>({ t: "", s: "", cat: "Football", b: "" });
   const [ob, setOb] = useState<OnboardingState>(initialOb);
+  const [confirmNoticeEmail, setConfirmNoticeEmail] = useState<string | null>(null);
   const [user, setUser] = useState<UserState>(initial.initialUser);
   const [notes, setNotes] = useState<NoteItem[]>(initial.NOTES);
   const [stories, setStories] = useState<StoryItem[]>(initial.STORIES);
@@ -389,11 +393,14 @@ export const ZoidPrototypeProvider: React.FC<{ children: React.ReactNode }> = ({
           email: ob.email.trim(),
           password: ob.pw,
         });
+        if (result.status === "already-exists") {
+          setOb((prev) => ({ ...prev, err: ACCOUNT_ALREADY_EXISTS_MESSAGE }));
+          return;
+        }
         setSports(ob.sports.slice());
         setOb(initialOb());
         if (result.status === "confirmation-required") {
-          setAuthMode(false);
-          toast(`Check ${result.email} to confirm your account, then sign in.`);
+          setConfirmNoticeEmail(result.email);
           return;
         }
         setUser((prev) => toUserState(result.user, prev));
@@ -413,6 +420,11 @@ export const ZoidPrototypeProvider: React.FC<{ children: React.ReactNode }> = ({
       }
     })();
   }, [ob, setLocation, toast]);
+
+  const dismissConfirmNotice = useCallback(() => {
+    setConfirmNoticeEmail(null);
+    setAuthMode(false);
+  }, []);
 
   const openEdit = useCallback(() => {
     setEd({
@@ -604,6 +616,8 @@ export const ZoidPrototypeProvider: React.FC<{ children: React.ReactNode }> = ({
     setW,
     ob,
     setOb,
+    confirmNoticeEmail,
+    dismissConfirmNotice,
     user,
     notes,
     stories,

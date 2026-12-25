@@ -21,7 +21,8 @@ export interface BackendCurrentUser {
 
 export type SignUpResult =
   | { status: "signed-in"; user: BackendCurrentUser }
-  | { status: "confirmation-required"; email: string };
+  | { status: "confirmation-required"; email: string }
+  | { status: "already-exists"; email: string };
 
 export class AuthServiceError extends Error {
   constructor(message: string) {
@@ -29,6 +30,9 @@ export class AuthServiceError extends Error {
     this.name = "AuthServiceError";
   }
 }
+
+export const ACCOUNT_ALREADY_EXISTS_MESSAGE =
+  "An account with this email already exists. Try signing in instead — if you forgot your password, you can reset it from the sign-in screen.";
 
 function requireClient() {
   const supabase = getSupabaseClient();
@@ -46,7 +50,7 @@ function friendlySupabaseError(message: string): string {
   if (m.includes("email not confirmed"))
     return "Please confirm your email first, then sign in.";
   if (m.includes("user already registered") || m.includes("already exists"))
-    return "An account with this email already exists. Try signing in instead.";
+    return ACCOUNT_ALREADY_EXISTS_MESSAGE;
   if (m.includes("password should be") || m.includes("weak password"))
     return "Password is too weak. Use at least 6 characters.";
   if (m.includes("failed to fetch") || m.includes("network"))
@@ -107,6 +111,15 @@ export async function signUpWithPassword(input: {
     },
   });
   if (error) throw new AuthServiceError(friendlySupabaseError(error.message));
+
+  // With email confirmation ON, Supabase deliberately returns a fake
+  // success (no session, obfuscated identities) for an email that is
+  // already registered, to prevent account enumeration. Detect that
+  // case so the frontend can tell the user the account already exists.
+  const identities = data.user?.identities ?? [];
+  if (!data.session && data.user && identities.length === 0) {
+    return { status: "already-exists", email: input.email.trim() };
+  }
 
   if (!data.session?.access_token) {
     // Email confirmation is enabled in Supabase Auth settings.

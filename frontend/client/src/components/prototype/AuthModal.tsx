@@ -13,10 +13,35 @@ export const AuthModal: React.FC = () => {
     setOb,
     nextStep,
     toggleSport,
+    confirmNoticeEmail,
+    dismissConfirmNotice,
   } = useZoid();
 
   const [signInEmail, setSignInEmail] = React.useState("");
   const [signInPassword, setSignInPassword] = React.useState("");
+
+  if (confirmNoticeEmail) {
+    return (
+      <div className="modal notice">
+        <div>
+          <Logo centered />
+          <h2>Check your email</h2>
+          <p className="notice-body">
+            We sent a confirmation link to{" "}
+            <span className="notice-email">{confirmNoticeEmail}</span>. Open
+            it to activate your account, then come back and sign in.
+          </p>
+          <p className="notice-hint">
+            It may take a minute to arrive — check your spam folder if you
+            don&rsquo;t see it.
+          </p>
+          <button className="btn" onClick={dismissConfirmNotice}>
+            OK
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   if (!authMode) return null;
 

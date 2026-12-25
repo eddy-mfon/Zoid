@@ -131,6 +131,10 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 .modal p { color: var(--mute); font-size: 13px; margin: 14px 0 0; cursor: pointer; }
 .auth-link { color: var(--accent); font-weight: 600; }
 .modal p:hover .auth-link { text-decoration: underline; }
+.modal.notice { background: #0009; backdrop-filter: blur(10px); z-index: 40; }
+.modal.notice .notice-body { color: var(--text); font-size: 15px; line-height: 1.55; margin: 0 0 10px; cursor: default; }
+.modal.notice .notice-email { color: var(--accent); font-weight: 600; overflow-wrap: anywhere; }
+.modal.notice .notice-hint { font-size: 13px; line-height: 1.5; margin: 0 0 20px; cursor: default; }
 .get { position: fixed; right: 20px; bottom: 20px; background: #1d1e20; border: 1px solid var(--line); border-radius: 10px; padding: 10px 16px; font-weight: 600; font-size: 14px; z-index: 6; }
 @media (max-width: 1100px) {
   .grid { columns: 3; }
@@ -138,6 +142,8 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
   .shell { grid-template-columns: 240px minmax(0, 1fr); }
 }
 @media (max-width: 800px) {
+  .modal.notice { padding: 0; }
+  .modal.notice > div { max-width: none; height: 100%; border: 0; border-radius: 0; display: flex; flex-direction: column; justify-content: center; }
   .top { padding: 12px 16px; }
   .land-sec { padding: 6px 16px 12px; }
   .hero { margin: 12px 16px 0; grid-template-columns: 1fr; padding: 22px; min-height: 0; }
