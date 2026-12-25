@@ -312,31 +312,86 @@ export const EventsView: React.FC = () => (
 );
 
 const EditPanel: React.FC = () => {
-  const { ed, setEd, user, saveProfile, setEdit } = useZoid();
+  const { ed, setEd, user, saveProfile, savingProfile, setEdit } = useZoid();
   const coverRef = useRef<HTMLInputElement>(null);
   const avatarRef = useRef<HTMLInputElement>(null);
 
   if (!ed) return null;
 
+  const pickCoverFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    pickImageFile(e, (v) =>
+      setEd((prev) =>
+        prev
+          ? { ...prev, cover: `url(${v}) center/cover`, coverFile: file, coverPreview: v }
+          : prev
+      )
+    );
+  };
+
+  const pickAvatarFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    pickImageFile(e, (v) =>
+      setEd((prev) =>
+        prev ? { ...prev, avatar: v, avatarFile: file, avatarPreview: v } : prev
+      )
+    );
+  };
+
+  // Removing a newly picked (not yet saved) file just drops the local
+  // preview; removing the saved image is sent on Save and the backend
+  // deletes the stored file then.
+  const hasAvatar = Boolean(ed.avatar);
+  const hasCoverImage = /^url\(/.test(ed.cover);
+
   return (
     <div className="box">
       <h3>Edit profile</h3>
+      <label className="flabel" htmlFor="ep-name">
+        Name
+      </label>
       <input
+        id="ep-name"
         className="inp"
         value={ed.name}
         onChange={(e) =>
           setEd((prev) => (prev ? { ...prev, name: e.target.value } : prev))
         }
-        placeholder="Name"
+        placeholder="Your name"
       />
+      <label className="flabel" htmlFor="ep-username">
+        Username
+      </label>
       <input
+        id="ep-username"
         className="inp"
+        value={ed.username}
+        onChange={(e) =>
+          setEd((prev) => (prev ? { ...prev, username: e.target.value } : prev))
+        }
+        placeholder="username"
+        autoCapitalize="off"
+        autoCorrect="off"
+        spellCheck={false}
+      />
+      <p className="fhint">@{ed.username.trim().replace(/^@+/, "").toLowerCase() || "username"} · 3–30 characters: letters, numbers and underscores. If it's taken, saving will tell you.</p>
+      <label className="flabel" htmlFor="ep-bio">
+        Bio
+      </label>
+      <textarea
+        id="ep-bio"
+        className="inp biobox"
         value={ed.bio}
         onChange={(e) =>
           setEd((prev) => (prev ? { ...prev, bio: e.target.value } : prev))
         }
-        placeholder="Bio"
+        placeholder="Tell people who you are..."
+        rows={3}
+        maxLength={500}
       />
+      <p className="fhint">{ed.bio.length}/500</p>
       <h3>Cover</h3>
       <div className="cvp" style={{ background: ed.cover }} />
       <div className="swat">
@@ -345,7 +400,9 @@ const EditPanel: React.FC = () => {
             key={i}
             style={{ background: c }}
             onClick={() =>
-              setEd((prev) => (prev ? { ...prev, cover: c } : prev))
+              setEd((prev) =>
+                prev ? { ...prev, cover: c, coverFile: null, coverPreview: null } : prev
+              )
             }
           />
         ))}
@@ -356,6 +413,26 @@ const EditPanel: React.FC = () => {
           <Icon name="upload" />
           Upload
         </button>
+        {hasCoverImage && (
+          <button
+            className="btn grey up danger"
+            onClick={() =>
+              setEd((prev) =>
+                prev
+                  ? {
+                      ...prev,
+                      cover: COVERS[0],
+                      coverFile: null,
+                      coverPreview: null,
+                    }
+                  : prev
+              )
+            }
+          >
+            <Icon name="trash" />
+            Remove cover
+          </button>
+        )}
       </div>
       <h3 style={{ marginTop: "16px" }}>Profile picture</h3>
       <div className="row">
@@ -376,38 +453,43 @@ const EditPanel: React.FC = () => {
           <Icon name="upload" />
           Upload photo
         </button>
+        {hasAvatar && (
+          <button
+            className="btn grey up danger"
+            onClick={() =>
+              setEd((prev) =>
+                prev
+                  ? { ...prev, avatar: null, avatarFile: null, avatarPreview: null }
+                  : prev
+              )
+            }
+          >
+            <Icon name="trash" />
+            Remove photo
+          </button>
+        )}
       </div>
       <input
         ref={coverRef}
         id="cf"
         type="file"
-        accept="image/*"
+        accept="image/jpeg,image/png,image/webp"
         hidden
-        onChange={(e) =>
-          pickImageFile(e, (v) =>
-            setEd((prev) =>
-              prev ? { ...prev, cover: `url(${v}) center/cover` } : prev
-            )
-          )
-        }
+        onChange={pickCoverFile}
       />
       <input
         ref={avatarRef}
         id="af"
         type="file"
-        accept="image/*"
+        accept="image/jpeg,image/png,image/webp"
         hidden
-        onChange={(e) =>
-          pickImageFile(e, (v) =>
-            setEd((prev) => (prev ? { ...prev, avatar: v } : prev))
-          )
-        }
+        onChange={pickAvatarFile}
       />
       <div className="row" style={{ marginTop: "16px" }}>
-        <button className="btn" onClick={saveProfile}>
-          Save
+        <button className="btn" onClick={() => void saveProfile()} disabled={savingProfile}>
+          {savingProfile ? "Saving..." : "Save"}
         </button>
-        <button className="btn grey" onClick={() => setEdit(false)}>
+        <button className="btn grey" onClick={() => setEdit(false)} disabled={savingProfile}>
           Cancel
         </button>
       </div>

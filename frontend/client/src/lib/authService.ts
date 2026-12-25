@@ -10,6 +10,7 @@ export interface BackendCurrentUser {
   username: string | null;
   displayName: string | null;
   avatarUrl: string | null;
+  coverUrl?: string | null;
   bio: string | null;
   phone: string | null;
   location: string | null;
@@ -214,9 +215,30 @@ export async function getRestoredCurrentUser(): Promise<BackendCurrentUser | nul
 }
 
 /**
+ * Convert a stored cover value into the CSS `background` shorthand the
+ * profile UI already uses: gradient presets pass through unchanged,
+ * uploaded covers become a centered cover image, and a missing cover
+ * falls back to the frontend default.
+ */
+export function coverToBackground(
+  coverUrl: string | null | undefined,
+  fallback: string
+): string {
+  if (!coverUrl) return fallback;
+  if (/^(linear-gradient|radial-gradient|#)/i.test(coverUrl)) return coverUrl;
+  return `url(${coverUrl}) center/cover`;
+}
+
+/** Inverse of `coverToBackground` for values produced by the edit panel. */
+export function backgroundToCover(background: string): string {
+  const match = background.match(/^url\((.*)\) center\/cover$/);
+  return match ? match[1] : background;
+}
+
+/**
  * Map the backend profile onto the existing frontend `UserState` shape.
- * Fields the backend does not provide yet (cover) keep their current
- * frontend defaults so the UI renders exactly as before.
+ * A missing backend cover keeps the current frontend default so the UI
+ * renders exactly as before.
  */
 export function toUserState(
   account: BackendCurrentUser,
@@ -232,8 +254,20 @@ export function toUserState(
     ...fallback,
     name: account.displayName?.trim() || fallback.name,
     tag: account.username ? `@${account.username}` : fallback.tag,
-    bio: account.bio?.trim() ? account.bio : fallback.bio,
-    avatar: account.avatarUrl ?? fallback.avatar,
+    // New accounts have no bio yet: show empty, never a fallback bio.
+    bio: account.bio ?? "",
+    // A null avatarUrl from the backend means the user removed their
+    // avatar: respect it instead of resurrecting the fallback avatar.
+    // (The fallback only applies while account data is incomplete,
+    // e.g. a signup response without an avatar field.)
+    avatar:
+      account.avatarUrl !== undefined ? account.avatarUrl : fallback.avatar,
+    // A cleared cover (coverUrl: null) falls back to the default cover
+    // for display; a missing field keeps the current cover.
+    cover:
+      account.coverUrl !== undefined
+        ? coverToBackground(account.coverUrl, fallback.cover)
+        : fallback.cover,
     joined,
     email: account.email ?? fallback.email,
   };

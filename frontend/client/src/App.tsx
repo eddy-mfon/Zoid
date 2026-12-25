@@ -10,7 +10,12 @@ import {
 import { AppShellView, LandingView } from "./pages/prototype/Views";
 
 const ZoidRoot: React.FC = () => {
-  const { signed, toastData, toastLeaving } = useZoid();
+  const { signed, authReady, toastData, toastLeaving } = useZoid();
+
+  // Until the initial session restore settles we don't yet know if
+  // this is a signed-in reload or a signed-out visit, so render
+  // nothing instead of flashing the signed-out landing page.
+  if (!authReady) return null;
 
   return (
     <>

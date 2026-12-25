@@ -20,6 +20,7 @@ import {
 import {
   ACCOUNT_ALREADY_EXISTS_MESSAGE,
   AuthServiceError,
+  backgroundToCover,
   getRestoredCurrentUser,
   requestPasswordReset,
   signInWithGoogle,
@@ -29,6 +30,11 @@ import {
   toUserState,
   updatePassword,
 } from "@/lib/authService";
+import {
+  updateCurrentProfile,
+  uploadProfileImage,
+  type UpdateProfileInput,
+} from "@/lib/profileService";
 import { getSupabaseClient } from "@/lib/supabaseClient";
 import { toastDurationMs, type ToastData } from "@/components/prototype/Toast";
 
@@ -48,9 +54,17 @@ export interface OnboardingState {
 
 export interface EditProfileDraft {
   name: string;
+  /** Username without the leading "@". */
+  username: string;
   bio: string;
   cover: string;
   avatar: string | null;
+  /** Newly picked image files waiting to upload on save. */
+  avatarFile?: File | null;
+  coverFile?: File | null;
+  /** Data-URL previews for the newly picked files above. */
+  avatarPreview?: string | null;
+  coverPreview?: string | null;
 }
 
 export interface WriteDraft {
@@ -62,6 +76,8 @@ export interface WriteDraft {
 
 interface ZoidContextValue {
   signed: boolean;
+  /** False until the initial session restore settles; render nothing before that to avoid flashing the signed-out landing page on reload. */
+  authReady: boolean;
   setSigned: React.Dispatch<React.SetStateAction<boolean>>;
   guestView: GuestView;
   setGuestView: React.Dispatch<React.SetStateAction<GuestView>>;
@@ -123,7 +139,8 @@ interface ZoidContextValue {
   nextStep: () => void;
   toggleSport: (sport: string) => void;
   openEdit: () => void;
-  saveProfile: () => void;
+  saveProfile: () => Promise<void>;
+  savingProfile: boolean;
   go: (v: ViewName, id?: number) => void;
   openItem: (id: number) => void;
   lk: (id: number) => void;
@@ -172,6 +189,24 @@ function viewToPath(v: ViewName, id?: number): string {
   }
 }
 
+/** Inverse of viewToPath: the view (and item index) a URL path represents, or null for "/" / unknown paths. */
+function pathToView(pathname: string): { view: ViewName; idx: number } | null {
+  const clean = pathname.replace(/\/+$/, "") || "/";
+  if (clean === "/communities") return { view: "communities", idx: 0 };
+  if (clean === "/archives") return { view: "archives", idx: 0 };
+  if (clean === "/archives/new") return { view: "write", idx: 0 };
+  if (clean === "/events") return { view: "events", idx: 0 };
+  if (clean === "/profile") return { view: "profile", idx: 0 };
+  if (clean === "/more") return { view: "more", idx: 0 };
+  if (clean === "/more/settings") return { view: "settings", idx: 0 };
+  if (clean === "/more/about") return { view: "about", idx: 0 };
+  const story = clean.match(/^\/archives\/(\d+)$/);
+  if (story) return { view: "story", idx: Number(story[1]) || 0 };
+  const note = clean.match(/^\/note\/(\d+)$/);
+  if (note) return { view: "note", idx: Number(note[1]) || 0 };
+  return null;
+}
+
 export const ZoidPrototypeProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
@@ -184,6 +219,7 @@ export const ZoidPrototypeProvider: React.FC<{ children: React.ReactNode }> = ({
   const [, setLocation] = useLocation();
 
   const [signed, setSigned] = useState(false);
+  const [authReady, setAuthReady] = useState(false);
   const [guestView, setGuestView] = useState<GuestView>("landing");
   const [view, setView] = useState<ViewName>("communities");
   const [idx, setIdx] = useState(0);
@@ -200,6 +236,7 @@ export const ZoidPrototypeProvider: React.FC<{ children: React.ReactNode }> = ({
   const [rt, setRt] = useState<number | null>(null);
   const [edit, setEdit] = useState(false);
   const [ed, setEd] = useState<EditProfileDraft | null>(null);
+  const [savingProfile, setSavingProfile] = useState(false);
   const [settings, setSettings] = useState({ n: true, d: false });
   const [dark, setDark] = useState(true);
   const [sports, setSports] = useState<string[]>([]);
@@ -226,12 +263,38 @@ export const ZoidPrototypeProvider: React.FC<{ children: React.ReactNode }> = ({
     let cancelled = false;
     getRestoredCurrentUser()
       .then((account) => {
-        if (cancelled || !account) return;
+        if (cancelled) return;
+        if (!account) {
+          // Signed out: honor public deep links (/archives, a story,
+          // a note) instead of always showing the landing home.
+          const guest = pathToView(window.location.pathname);
+          if (guest?.view === "archives") setGuestView("archives");
+          if (guest?.view === "story") {
+            setGuestView("story");
+            setIdx(guest.idx);
+          }
+          if (guest?.view === "note") {
+            setGuestView("note");
+            setIdx(guest.idx);
+          }
+          return;
+        }
         setUser((prev) => toUserState(account, prev));
         setSigned(true);
+        // Reload: stay on the exact page the URL names (e.g. /profile,
+        // /archives, /archives/3) instead of falling back to the default
+        // "communities" view. "/" or unknown paths keep the default view.
+        const restored = pathToView(window.location.pathname);
+        if (restored) {
+          setView(restored.view);
+          setIdx(restored.idx);
+        }
       })
       .catch(() => {
         /* stay signed out */
+      })
+      .finally(() => {
+        if (!cancelled) setAuthReady(true);
       });
     return () => {
       cancelled = true;
@@ -258,8 +321,16 @@ export const ZoidPrototypeProvider: React.FC<{ children: React.ReactNode }> = ({
               setUser((prev) => toUserState(account, prev));
               setSigned(true);
               setAuthMode(false);
+              // OAuth returns to the URL we left from: honor it (no
+              // forced redirect to /communities).
+              const restored = pathToView(window.location.pathname);
+              if (restored) {
+                setView(restored.view);
+                setIdx(restored.idx);
+              }
             })
-            .catch(() => undefined);
+            .catch(() => undefined)
+            .finally(() => setAuthReady(true));
         }
       }
     );
@@ -275,7 +346,8 @@ export const ZoidPrototypeProvider: React.FC<{ children: React.ReactNode }> = ({
     return () => window.clearInterval(id);
   }, [signed, authMode]);
 
-  const toast = useCallback((m: string) => {
+  const toast = useCallback(
+    (m: string, action?: ToastData["action"]) => {
     if (toastTimerRef.current !== null) {
       window.clearTimeout(toastTimerRef.current);
     }
@@ -283,7 +355,7 @@ export const ZoidPrototypeProvider: React.FC<{ children: React.ReactNode }> = ({
       window.clearTimeout(toastFadeTimerRef.current);
     }
     setToastMessage(m);
-    setToastData({ id: Date.now() + Math.random(), message: m });
+    setToastData({ id: Date.now() + Math.random(), message: m, action });
     setToastLeaving(false);
     // Stay up long enough to read (scales with message length), then
     // fade out slowly before unmounting.
@@ -296,8 +368,12 @@ export const ZoidPrototypeProvider: React.FC<{ children: React.ReactNode }> = ({
         setToastLeaving(false);
         toastFadeTimerRef.current = null;
       }, 650);
-    }, toastDurationMs(m));
-  }, []);
+      // Action toasts (e.g. failed-save Retry) stay until tapped or
+      // replaced, so the user isn't rushed.
+    }, action ? Math.max(toastDurationMs(m), 12000) : toastDurationMs(m));
+    },
+    []
+  );
 
   const authorName = useCallback(
     (o: { a: string; me?: boolean }) => (o.me ? user.name : o.a),
@@ -565,6 +641,7 @@ export const ZoidPrototypeProvider: React.FC<{ children: React.ReactNode }> = ({
   const openEdit = useCallback(() => {
     setEd({
       name: user.name,
+      username: user.tag.replace(/^@+/, ""),
       bio: user.bio,
       cover: user.cover,
       avatar: user.avatar,
@@ -572,17 +649,96 @@ export const ZoidPrototypeProvider: React.FC<{ children: React.ReactNode }> = ({
     setEdit(true);
   }, [user]);
 
-  const saveProfile = useCallback(() => {
+  // Latest saveProfile for the Retry action (avoids stale closures).
+  // Declared before saveProfile so the retry callback can reference it.
+  const saveProfileRef = useRef<() => Promise<void>>(async () => undefined);
+
+  const saveProfile = useCallback(async () => {
     if (!ed) return;
-    setUser((prev) => ({
-      ...prev,
-      name: ed.name.trim() || prev.name,
-      bio: ed.bio,
-      cover: ed.cover,
-      avatar: ed.avatar,
-    }));
-    setEdit(false);
-  }, [ed]);
+    if (savingProfile) return;
+    const displayName = ed.name.trim();
+    if (!displayName) {
+      toast("Add your name.");
+      return;
+    }
+    if (ed.bio.length > 500) {
+      toast("Bio needs to be 500 characters or fewer.");
+      return;
+    }
+    const username = ed.username.trim().replace(/^@+/, "").toLowerCase();
+    if (!/^[a-z0-9_]{3,30}$/.test(username)) {
+      toast("Username needs 3–30 characters: letters, numbers and underscores only.");
+      return;
+    }
+    setSavingProfile(true);
+    try {
+      const input: UpdateProfileInput = {
+        displayName,
+        bio: ed.bio,
+      };
+      if (username !== user.tag.replace(/^@+/, "").toLowerCase()) {
+        input.username = username;
+      }
+      // Upload newly picked images first; the backend verifies the
+      // stored objects before saving the returned public URLs. If an
+      // upload succeeds but the profile update then fails, the uploaded
+      // URL is kept in the draft (avatarPreview/coverPreview) so a
+      // Retry reuses the same file instead of uploading a duplicate —
+      // and the backend deletes it if the retry also fails.
+      if (ed.avatarFile) {
+        const uploaded = ed.avatarPreview && /^https?:\/\//.test(ed.avatarPreview)
+          ? ed.avatarPreview
+          : await uploadProfileImage(ed.avatarFile, "avatars");
+        if (uploaded !== ed.avatarPreview) {
+          setEd((prev) => (prev ? { ...prev, avatarPreview: uploaded } : prev));
+        }
+        input.avatarUrl = uploaded;
+      } else if (ed.avatar === null) {
+        // Removed in the edit panel: empty string tells the backend to
+        // clear the avatar and delete the old uploaded file.
+        if (user.avatar) input.avatarUrl = "";
+      } else if (ed.avatar !== user.avatar) {
+        input.avatarUrl = ed.avatar;
+      }
+      if (ed.coverFile) {
+        const uploaded = ed.coverPreview && /^https?:\/\//.test(ed.coverPreview)
+          ? ed.coverPreview
+          : await uploadProfileImage(ed.coverFile, "covers");
+        if (uploaded !== ed.coverPreview) {
+          setEd((prev) => (prev ? { ...prev, coverPreview: uploaded } : prev));
+        }
+        input.cover = uploaded;
+      } else {
+        const nextCover = backgroundToCover(ed.cover);
+        const currentCover = backgroundToCover(user.cover);
+        if (nextCover !== currentCover) input.cover = nextCover;
+      }
+      const account = await updateCurrentProfile(input);
+      setUser((prev) => toUserState(account, prev));
+      setEdit(false);
+      toast("Profile saved.");
+    } catch (err) {
+      // Failed save: nothing is applied. The displayed profile (`user`)
+      // is only ever updated from a successful backend response above,
+      // and the edit panel stays open with all edits (including picked
+      // image files) intact so the user can retry or cancel. The old
+      // saved avatar/cover files are untouched on the server too —
+      // they are only deleted after a successful update.
+      const detail =
+        err instanceof AuthServiceError
+          ? err.message
+          : "Could not save your profile. Please try again.";
+      toast(`Nothing was saved. ${detail} Your changes are still here — tap Retry to try again, or Cancel to discard them.`, {
+        label: "Retry",
+        onClick: () => {
+          void saveProfileRef.current();
+        },
+      });
+    } finally {
+      setSavingProfile(false);
+    }
+  }, [ed, savingProfile, user, toast]);
+  saveProfileRef.current = saveProfile;
 
   const openItem = useCallback(
     (id: number) => {
@@ -712,6 +868,7 @@ export const ZoidPrototypeProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const value: ZoidContextValue = {
     signed,
+    authReady,
     setSigned,
     guestView,
     setGuestView,
@@ -774,6 +931,7 @@ export const ZoidPrototypeProvider: React.FC<{ children: React.ReactNode }> = ({
     toggleSport,
     openEdit,
     saveProfile,
+    savingProfile,
     go,
     openItem,
     lk,
