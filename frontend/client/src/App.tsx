@@ -3,6 +3,7 @@ import { Route, Switch } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { AuthModal } from "./components/prototype/AuthModal";
 import { Toast } from "./components/prototype/Toast";
+import { LoadingBlock } from "./components/prototype/LoadingState";
 import {
   ZoidPrototypeProvider,
   useZoid,
@@ -13,9 +14,10 @@ const ZoidRoot: React.FC = () => {
   const { signed, authReady, toastData, toastLeaving } = useZoid();
 
   // Until the initial session restore settles we don't yet know if
-  // this is a signed-in reload or a signed-out visit, so render
-  // nothing instead of flashing the signed-out landing page.
-  if (!authReady) return null;
+  // this is a signed-in reload or a signed-out visit. Show the shared
+  // loading block (never the signed-out landing page) so a reload
+  // stays on a neutral loading screen until the session resolves.
+  if (!authReady) return <LoadingBlock label="Loading Zoid…" />;
 
   return (
     <>

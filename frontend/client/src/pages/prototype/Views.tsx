@@ -1,7 +1,6 @@
 import React, { useRef } from "react";
 import { useZoid } from "@/contexts/ZoidPrototypeContext";
 import {
-  CATS,
   countReplies,
   COVERS,
   DEF,
@@ -10,6 +9,9 @@ import {
 } from "@/lib/zoidData";
 import { Hero } from "@/components/prototype/Hero";
 import { Icon } from "@/components/prototype/Icon";
+import { EmptyState } from "@/components/prototype/EmptyState";
+import { SkeletonGrid, SkeletonList } from "@/components/prototype/LoadingState";
+import { Spinner } from "@/components/prototype/LoadingState";
 import {
   Acts,
   Av,
@@ -45,7 +47,7 @@ export const LandingTop: React.FC = () => {
 };
 
 export const LandingView: React.FC = () => {
-  const { notes, stories, cat, guestView, show, setShow } = useZoid();
+  const { notes, stories, archiveCat, setArchiveCat, communityCat, setCommunityCat, guestView, show, setShow, auth, loadingMore, pulseLoadingMore } = useZoid();
 
   if (guestView === "archives") {
     return (
@@ -78,9 +80,9 @@ export const LandingView: React.FC = () => {
   }
 
   const filteredStories = stories.filter(
-    (s) => cat === "All" || s.cat === cat
+    (s) => archiveCat === "All" || s.cat === archiveCat
   );
-  const filteredNotes = notes.filter((p) => cat === "All" || p.sp === cat);
+  const filteredNotes = notes.filter((p) => communityCat === "All" || p.sp === communityCat);
 
   return (
     <>
@@ -91,35 +93,50 @@ export const LandingView: React.FC = () => {
         <h2>Archives</h2>
         <span>{filteredStories.length} stories</span>
       </div>
-      <div className="grid" style={{ paddingBottom: "24px" }}>
-        {filteredStories.length > 0 ? (
-          filteredStories.map((s) => <StoryCard key={s.id} s={s} />)
-        ) : (
-          <p style={{ color: "var(--mute)" }}>No stories in this sport yet.</p>
-        )}
-      </div>
+      {filteredStories.length > 0 ? (
+        <div className="grid" style={{ paddingBottom: "24px" }}>
+          {filteredStories.map((s) => <StoryCard key={s.id} s={s} />)}
+        </div>
+      ) : (
+        <EmptyState
+          compact
+          icon="archives"
+          title={archiveCat === "All" ? "No stories yet" : `No ${archiveCat} stories yet`}
+          message="Be the first to tell your story in the archives."
+          actionLabel={archiveCat === "All" ? "Tell your story" : "View all stories"}
+          onAction={() => (archiveCat === "All" ? auth("up") : setArchiveCat("All"))}
+        />
+      )}
       <div className="land-sec">
         <h2>Community</h2>
         <span>{filteredNotes.length} posts</span>
       </div>
-      <div
-        className="grid"
-        style={show < filteredNotes.length ? { paddingBottom: "18px" } : undefined}
-      >
-        {filteredNotes.length > 0 ? (
-          filteredNotes.slice(0, show).map((p) => <NoteCard key={p.id} p={p} />)
-        ) : (
-          <p style={{ color: "var(--mute)" }}>No posts in this sport yet.</p>
-        )}
-      </div>
+      {filteredNotes.length > 0 ? (
+        <div
+          className="grid"
+          style={show < filteredNotes.length ? { paddingBottom: "18px" } : undefined}
+        >
+          {filteredNotes.slice(0, show).map((p) => <NoteCard key={p.id} p={p} />)}
+        </div>
+      ) : (
+        <EmptyState
+          compact
+          icon="communities"
+          title={communityCat === "All" ? "No posts yet" : `No ${communityCat} posts yet`}
+          message="Start the conversation — your post will show up here."
+          actionLabel={communityCat === "All" ? "Sign up to post" : "View all posts"}
+          onAction={() => (communityCat === "All" ? auth("up") : setCommunityCat("All"))}
+        />
+      )}
       {show < filteredNotes.length && (
         <div style={{ padding: "0 35px 100px", textAlign: "center" }}>
           <button
             className="btn grey"
             style={{ padding: "12px 24px" }}
-            onClick={() => setShow((s) => s + 6)}
+            onClick={() => { pulseLoadingMore(); setShow((s) => s + 6); }}
+            disabled={loadingMore}
           >
-            Load more posts
+            {loadingMore ? <><Spinner /> Loading…</> : "Load more posts"}
           </button>
         </div>
       )}
@@ -129,8 +146,9 @@ export const LandingView: React.FC = () => {
 };
 
 export const CommunitiesView: React.FC = () => {
-  const { sports, rank, notes, show, setShow } = useZoid();
-  const ranked = rank(notes);
+  const { sports, rank, notes, show, setShow, communityCat, setCommunityCat, loadingMore, pulseLoadingMore } = useZoid();
+  const filtered = notes.filter((p) => communityCat === "All" || p.sp === communityCat);
+  const ranked = rank(filtered);
 
   return (
     <div className="main col">
@@ -140,16 +158,30 @@ export const CommunitiesView: React.FC = () => {
         <div className="sub">Picked for the sports you follow</div>
       )}
       <Composer />
-      {ranked.slice(0, show).map((p) => (
-        <NoteCard key={p.id} p={p} />
-      ))}
-      {show < notes.length && (
+      <Pills kind="communities" />
+      {ranked.length === 0 ? (
+        <EmptyState
+          icon="communities"
+          title={communityCat === "All" ? "No posts yet" : `No ${communityCat} posts yet`}
+          message={
+            communityCat === "All"
+              ? "Share what's happening in your game and be the first post here."
+              : `Nothing in ${communityCat} yet. Try another category, or make the first post.`
+          }
+          actionLabel={communityCat === "All" ? undefined : "View all posts"}
+          onAction={() => setCommunityCat("All")}
+        />
+      ) : (
+        ranked.slice(0, show).map((p) => <NoteCard key={p.id} p={p} />)
+      )}
+      {show < ranked.length && (
         <button
           className="btn grey"
           style={{ width: "100%", padding: "12px" }}
-          onClick={() => setShow((s) => s + 6)}
+          onClick={() => { pulseLoadingMore(); setShow((s) => s + 6); }}
+          disabled={loadingMore}
         >
-          Load more posts
+          {loadingMore ? <><Spinner /> Loading…</> : "Load more posts"}
         </button>
       )}
     </div>
@@ -157,8 +189,9 @@ export const CommunitiesView: React.FC = () => {
 };
 
 export const ArchivesView: React.FC = () => {
-  const { signed, rank, stories, cat, go } = useZoid();
-  const list = rank(stories.filter((s) => cat === "All" || s.cat === cat));
+  const { signed, rank, stories, archiveCat, setArchiveCat, go, auth } = useZoid();
+  const activeCat = archiveCat;
+  const list = rank(stories.filter((s) => activeCat === "All" || s.cat === activeCat));
 
   return (
     <div className="main">
@@ -167,13 +200,30 @@ export const ArchivesView: React.FC = () => {
         Archives
       </div>
       <Pills />
-      <div className="grid">
-        {list.length > 0 ? (
-          list.map((s) => <StoryCard key={s.id} s={s} />)
-        ) : (
-          <p style={{ color: "var(--mute)" }}>No stories in this sport yet.</p>
-        )}
-      </div>
+      {list.length > 0 ? (
+        <div className="grid">
+          {list.map((s) => <StoryCard key={s.id} s={s} />)}
+        </div>
+      ) : (
+        <EmptyState
+          icon="archives"
+          title={activeCat === "All" ? "No stories yet" : `No ${activeCat} stories yet`}
+          message={
+            activeCat === "All"
+              ? "The archives are waiting for their first story. Yours could be next."
+              : `No ${activeCat} stories yet. Browse another category, or tell the first one.`
+          }
+          actionLabel={activeCat === "All" ? "Tell your story" : "View all stories"}
+          onAction={() => {
+            if (activeCat === "All") {
+              if (signed) go("write");
+              else auth("up");
+            } else {
+              setArchiveCat("All");
+            }
+          }}
+        />
+      )}
       <button className="fab" onClick={() => go("write")}>
         <Icon name="plus" />
         <span>Tell your story</span>
@@ -246,7 +296,7 @@ export const StoryView: React.FC = () => {
 };
 
 export const WriteView: React.FC = () => {
-  const { go, w, setW, publish } = useZoid();
+  const { go, w, setW, publish, dynamicCats } = useZoid();
 
   return (
     <div className="main">
@@ -272,10 +322,11 @@ export const WriteView: React.FC = () => {
         />
         <select
           className="inp"
+          aria-label="Story category"
           value={w.cat}
           onChange={(e) => setW((prev) => ({ ...prev, cat: e.target.value }))}
         >
-          {CATS.slice(1).map((c) => (
+          {dynamicCats.map((c) => (
             <option key={c} value={c}>
               {c}
             </option>
@@ -303,11 +354,11 @@ export const WriteView: React.FC = () => {
 export const EventsView: React.FC = () => (
   <div className="main">
     <MobileTop />
-    <div className="empty">
-      <Icon name="events" />
-      <h2>Coming soon</h2>
-      <p>Events are on the way. Check back soon.</p>
-    </div>
+    <EmptyState
+      icon="events"
+      title="Coming soon"
+      message="Events are on the way. Check back soon."
+    />
   </div>
 );
 
@@ -487,7 +538,7 @@ const EditPanel: React.FC = () => {
       />
       <div className="row" style={{ marginTop: "16px" }}>
         <button className="btn" onClick={() => void saveProfile()} disabled={savingProfile}>
-          {savingProfile ? "Saving..." : "Save"}
+          {savingProfile ? <><Spinner /> Saving…</> : "Save"}
         </button>
         <button className="btn grey" onClick={() => setEdit(false)} disabled={savingProfile}>
           Cancel
@@ -498,7 +549,7 @@ const EditPanel: React.FC = () => {
 };
 
 export const ProfileView: React.FC = () => {
-  const { ptab, setPtab, notes, stories, user, openEdit, edit, ed } = useZoid();
+  const { ptab, setPtab, notes, stories, user, openEdit, edit, ed, go } = useZoid();
   const isNotes = ptab === "notes";
   const myNotes = notes.filter((x) => x.me);
   const myStories = stories.filter((x) => x.me);
@@ -558,12 +609,26 @@ export const ProfileView: React.FC = () => {
         myNotes.length > 0 ? (
           myNotes.map((p) => <NoteCard key={p.id} p={p} />)
         ) : (
-          <p className="empty">No notes yet.</p>
+          <EmptyState
+            compact
+            icon="communities"
+            title="No notes yet"
+            message="Share a quick update with the community — it will appear here."
+            actionLabel="Go to Communities"
+            onAction={() => go("communities")}
+          />
         )
       ) : myStories.length > 0 ? (
         myStories.map((s) => <StoryCard key={s.id} s={s} />)
       ) : (
-        <p className="empty">No archives yet.</p>
+        <EmptyState
+          compact
+          icon="archives"
+          title="No archives yet"
+          message="Tell your story and it will be kept here in your archives."
+          actionLabel="Tell your story"
+          onAction={() => go("write")}
+        />
       )}
     </div>
   );

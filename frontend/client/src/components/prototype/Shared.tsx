@@ -1,7 +1,6 @@
 import React, { useRef } from "react";
 import { useZoid } from "@/contexts/ZoidPrototypeContext";
 import {
-  CATS,
   countReplies,
   EMOJI_LIST,
   G,
@@ -76,17 +75,27 @@ export const Logo: React.FC<{ centered?: boolean; onClick?: () => void }> = ({
   </div>
 );
 
-export const Pills: React.FC = () => {
-  const { cat, setCat } = useZoid();
+export const Pills: React.FC<{ kind?: "archives" | "communities" }> = ({
+  kind = "archives",
+}) => {
+  const { communityCat, setCommunityCat, archiveCat, setArchiveCat, dynamicCats } =
+    useZoid();
   const listRef = useRef<HTMLDivElement>(null);
+  // Each section owns its filter: Communities pills drive the community
+  // feed, Archives pills drive the archive feed (and the landing
+  // archives section). The landing community section follows the
+  // community filter, so the two never fight over one shared value.
+  const value = kind === "communities" ? communityCat : archiveCat;
+  const onChange = kind === "communities" ? setCommunityCat : setArchiveCat;
+  const options = ["All", ...dynamicCats];
 
   return (
     <div className="pills" ref={listRef}>
-      {CATS.map((c) => (
+      {options.map((c) => (
         <button
           key={c}
-          className={`pill${c === cat ? " on" : ""}`}
-          onClick={() => setCat(c)}
+          className={`pill${c === value ? " on" : ""}`}
+          onClick={() => onChange(c)}
         >
           {c}
         </button>
@@ -399,6 +408,9 @@ export const Composer: React.FC = () => {
     emo,
     setEmo,
     post,
+    postCat,
+    setPostCat,
+    dynamicCats,
   } = useZoid();
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -409,6 +421,21 @@ export const Composer: React.FC = () => {
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
       />
+      <div className="comp-cat">
+        <span>Category</span>
+        <select
+          className="inp"
+          aria-label="Post category"
+          value={postCat}
+          onChange={(e) => setPostCat(e.target.value)}
+        >
+          {dynamicCats.map((c) => (
+            <option key={c} value={c}>
+              {c}
+            </option>
+          ))}
+        </select>
+      </div>
       {pimg && (
         <div
           className="img"
