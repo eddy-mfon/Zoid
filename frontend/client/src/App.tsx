@@ -2,6 +2,7 @@ import React from "react";
 import { Route, Switch } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { AuthModal } from "./components/prototype/AuthModal";
+import { Toast } from "./components/prototype/Toast";
 import {
   ZoidPrototypeProvider,
   useZoid,
@@ -9,13 +10,13 @@ import {
 import { AppShellView, LandingView } from "./pages/prototype/Views";
 
 const ZoidRoot: React.FC = () => {
-  const { signed, toastMessage } = useZoid();
+  const { signed, toastData, toastLeaving } = useZoid();
 
   return (
     <>
       {signed ? <AppShellView /> : <LandingView />}
       <AuthModal />
-      {toastMessage && <div className="toast">{toastMessage}</div>}
+      <Toast toast={toastData} leaving={toastLeaving} />
     </>
   );
 };

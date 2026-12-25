@@ -29,6 +29,7 @@ import {
   updatePassword,
 } from "@/lib/authService";
 import { getSupabaseClient } from "@/lib/supabaseClient";
+import { toastDurationMs, type ToastData } from "@/components/prototype/Toast";
 
 export type AuthMode = false | "in" | "up";
 export type GuestView = "landing" | "archives" | "story" | "note";
@@ -107,6 +108,8 @@ interface ZoidContextValue {
   stories: StoryItem[];
   reg: Record<number, FeedItem>;
   toastMessage: string | null;
+  toastData: ToastData | null;
+  toastLeaving: boolean;
   authorName: (o: { a: string; me?: boolean }) => string;
   rank: <T extends { sp?: string; cat?: string }>(list: T[]) => T[];
   auth: (m: "in" | "up") => void;
@@ -174,6 +177,7 @@ export const ZoidPrototypeProvider: React.FC<{ children: React.ReactNode }> = ({
   const nextIdRef = useRef<number>(initial.nextId);
   const regRef = useRef<Record<number, FeedItem>>(initial.REG);
   const toastTimerRef = useRef<number | null>(null);
+  const toastFadeTimerRef = useRef<number | null>(null);
 
   const [, setLocation] = useLocation();
 
@@ -205,6 +209,8 @@ export const ZoidPrototypeProvider: React.FC<{ children: React.ReactNode }> = ({
   const [notes, setNotes] = useState<NoteItem[]>(initial.NOTES);
   const [stories, setStories] = useState<StoryItem[]>(initial.STORIES);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [toastData, setToastData] = useState<ToastData | null>(null);
+  const [toastLeaving, setToastLeaving] = useState(false);
   const [, setVersion] = useState(0);
 
   const bump = useCallback(() => setVersion((v) => v + 1), []);
@@ -255,14 +261,27 @@ export const ZoidPrototypeProvider: React.FC<{ children: React.ReactNode }> = ({
   }, [signed, authMode]);
 
   const toast = useCallback((m: string) => {
-    setToastMessage(m);
     if (toastTimerRef.current !== null) {
       window.clearTimeout(toastTimerRef.current);
     }
+    if (toastFadeTimerRef.current !== null) {
+      window.clearTimeout(toastFadeTimerRef.current);
+    }
+    setToastMessage(m);
+    setToastData({ id: Date.now() + Math.random(), message: m });
+    setToastLeaving(false);
+    // Stay up long enough to read (scales with message length), then
+    // fade out slowly before unmounting.
     toastTimerRef.current = window.setTimeout(() => {
-      setToastMessage(null);
+      setToastLeaving(true);
       toastTimerRef.current = null;
-    }, 1800);
+      toastFadeTimerRef.current = window.setTimeout(() => {
+        setToastData(null);
+        setToastMessage(null);
+        setToastLeaving(false);
+        toastFadeTimerRef.current = null;
+      }, 650);
+    }, toastDurationMs(m));
   }, []);
 
   const authorName = useCallback(
@@ -711,6 +730,8 @@ export const ZoidPrototypeProvider: React.FC<{ children: React.ReactNode }> = ({
     stories,
     reg: regRef.current,
     toastMessage,
+    toastData,
+    toastLeaving,
     authorName,
     rank,
     auth,
