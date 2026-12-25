@@ -1,0 +1,180 @@
+/* ZOID — Accounts service: Supabase Auth + backend session profile */
+import type { UserState } from "@/lib/zoidData";
+import { API_BASE_URL, getSupabaseClient, isSupabaseConfigured } from "@/lib/supabaseClient";
+
+/** Shape returned by `GET /api/v1/auth/me` (backend AuthService.getCurrentUser). */
+export interface BackendCurrentUser {
+  id: string;
+  email: string | null;
+  role: string;
+  username: string | null;
+  displayName: string | null;
+  avatarUrl: string | null;
+  bio: string | null;
+  phone: string | null;
+  location: string | null;
+  specialty: string | null;
+  isVerified: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type SignUpResult =
+  | { status: "signed-in"; user: BackendCurrentUser }
+  | { status: "confirmation-required"; email: string };
+
+export class AuthServiceError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "AuthServiceError";
+  }
+}
+
+function requireClient() {
+  const supabase = getSupabaseClient();
+  if (!supabase) {
+    throw new AuthServiceError(
+      "Accounts are not configured yet. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in frontend/.env (see .env.example)."
+    );
+  }
+  return supabase;
+}
+
+function friendlySupabaseError(message: string): string {
+  const m = message.toLowerCase();
+  if (m.includes("invalid login credentials")) return "Incorrect email or password.";
+  if (m.includes("email not confirmed"))
+    return "Please confirm your email first, then sign in.";
+  if (m.includes("user already registered") || m.includes("already exists"))
+    return "An account with this email already exists. Try signing in instead.";
+  if (m.includes("password should be") || m.includes("weak password"))
+    return "Password is too weak. Use at least 6 characters.";
+  if (m.includes("failed to fetch") || m.includes("network"))
+    return "Could not reach the server. Check your connection and try again.";
+  return message;
+}
+
+async function fetchCurrentUser(accessToken: string): Promise<BackendCurrentUser> {
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}/auth/me`, {
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        Accept: "application/json",
+      },
+    });
+  } catch {
+    throw new AuthServiceError(
+      "Could not reach the ZOID server. Check your connection and try again."
+    );
+  }
+
+  const payload = (await response.json().catch(() => null)) as
+    | { data?: BackendCurrentUser; message?: string }
+    | null;
+
+  if (!response.ok || !payload?.data) {
+    if (response.status === 401) {
+      throw new AuthServiceError("Your session has expired. Please sign in again.");
+    }
+    throw new AuthServiceError(
+      payload?.message ?? "Could not load your account. Please try again."
+    );
+  }
+  return payload.data;
+}
+
+export async function signUpWithPassword(input: {
+  name: string;
+  tag?: string;
+  email: string;
+  password: string;
+}): Promise<SignUpResult> {
+  const supabase = requireClient();
+  const cleanTag = (input.tag ?? "").trim().replace(/^@+/, "").replace(/\s+/g, "_").toLowerCase();
+
+  const { data, error } = await supabase.auth.signUp({
+    email: input.email.trim(),
+    password: input.password,
+    options: {
+      // The `profiles` row is created by the DB trigger
+      // `handle_new_auth_user`, which reads these metadata fields.
+      data: {
+        display_name: input.name.trim(),
+        full_name: input.name.trim(),
+        ...(cleanTag ? { username: cleanTag } : {}),
+      },
+    },
+  });
+  if (error) throw new AuthServiceError(friendlySupabaseError(error.message));
+
+  if (!data.session?.access_token) {
+    // Email confirmation is enabled in Supabase Auth settings.
+    return { status: "confirmation-required", email: input.email.trim() };
+  }
+  const user = await fetchCurrentUser(data.session.access_token);
+  return { status: "signed-in", user };
+}
+
+export async function signInWithPassword(input: {
+  email: string;
+  password: string;
+}): Promise<BackendCurrentUser> {
+  const supabase = requireClient();
+  const { data, error } = await supabase.auth.signInWithPassword({
+    email: input.email.trim(),
+    password: input.password,
+  });
+  if (error) throw new AuthServiceError(friendlySupabaseError(error.message));
+  if (!data.session?.access_token) {
+    throw new AuthServiceError("Sign-in did not return a session. Please try again.");
+  }
+  return fetchCurrentUser(data.session.access_token);
+}
+
+export async function signOut(): Promise<void> {
+  const supabase = getSupabaseClient();
+  if (!supabase) return;
+  await supabase.auth.signOut();
+}
+
+/** Restore the signed-in account on page load, if a session exists. */
+export async function getRestoredCurrentUser(): Promise<BackendCurrentUser | null> {
+  if (!isSupabaseConfigured) return null;
+  const supabase = getSupabaseClient();
+  if (!supabase) return null;
+  const { data } = await supabase.auth.getSession();
+  const accessToken = data.session?.access_token;
+  if (!accessToken) return null;
+  try {
+    return await fetchCurrentUser(accessToken);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Map the backend profile onto the existing frontend `UserState` shape.
+ * Fields the backend does not provide yet (cover) keep their current
+ * frontend defaults so the UI renders exactly as before.
+ */
+export function toUserState(
+  account: BackendCurrentUser,
+  fallback: UserState
+): UserState {
+  const joinedDate = account.createdAt ? new Date(account.createdAt) : null;
+  const joined =
+    joinedDate && !Number.isNaN(joinedDate.getTime())
+      ? joinedDate.toLocaleDateString("en-US", { month: "short", year: "numeric" })
+      : fallback.joined;
+
+  return {
+    ...fallback,
+    name: account.displayName?.trim() || fallback.name,
+    tag: account.username ? `@${account.username}` : fallback.tag,
+    bio: account.bio?.trim() ? account.bio : fallback.bio,
+    avatar: account.avatarUrl ?? fallback.avatar,
+    joined,
+    email: account.email ?? fallback.email,
+  };
+}

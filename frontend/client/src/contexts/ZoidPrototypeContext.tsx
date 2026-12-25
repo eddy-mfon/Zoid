@@ -17,6 +17,14 @@ import {
   UserState,
   ViewName,
 } from "@/lib/zoidData";
+import {
+  AuthServiceError,
+  getRestoredCurrentUser,
+  signInWithPassword,
+  signOut as signOutFromBackend,
+  signUpWithPassword,
+  toUserState,
+} from "@/lib/authService";
 
 export type AuthMode = false | "in" | "up";
 export type GuestView = "landing" | "archives" | "story" | "note";
@@ -96,7 +104,7 @@ interface ZoidContextValue {
   authorName: (o: { a: string; me?: boolean }) => string;
   rank: <T extends { sp?: string; cat?: string }>(list: T[]) => T[];
   auth: (m: "in" | "up") => void;
-  signIn: () => void;
+  signIn: (email?: string, password?: string) => Promise<boolean>;
   signOut: () => void;
   nextStep: () => void;
   toggleSport: (sport: string) => void;
@@ -194,6 +202,23 @@ export const ZoidPrototypeProvider: React.FC<{ children: React.ReactNode }> = ({
     document.documentElement.dataset.theme = dark ? "dark" : "light";
   }, [dark]);
 
+  // Restore an existing Supabase session (and backend profile) on load.
+  useEffect(() => {
+    let cancelled = false;
+    getRestoredCurrentUser()
+      .then((account) => {
+        if (cancelled || !account) return;
+        setUser((prev) => toUserState(account, prev));
+        setSigned(true);
+      })
+      .catch(() => {
+        /* stay signed out */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   useEffect(() => {
     const id = window.setInterval(() => {
       if (!signed && !authMode) {
@@ -285,15 +310,32 @@ export const ZoidPrototypeProvider: React.FC<{ children: React.ReactNode }> = ({
     [signed, setLocation, auth]
   );
 
-  const signIn = useCallback(() => {
-    setSigned(true);
-    setAuthMode(false);
-    setView("communities");
-    setLocation("/communities");
-    window.scrollTo(0, 0);
-  }, [setLocation]);
+  const signIn = useCallback(
+    async (email?: string, password?: string): Promise<boolean> => {
+      const cleanEmail = email?.trim() ?? "";
+      if (!cleanEmail || !password) {
+        toast("Enter your email and password.");
+        return false;
+      }
+      try {
+        const account = await signInWithPassword({ email: cleanEmail, password });
+        setUser((prev) => toUserState(account, prev));
+      } catch (err) {
+        toast(err instanceof AuthServiceError ? err.message : "Sign-in failed. Please try again.");
+        return false;
+      }
+      setSigned(true);
+      setAuthMode(false);
+      setView("communities");
+      setLocation("/communities");
+      window.scrollTo(0, 0);
+      return true;
+    },
+    [setLocation, toast]
+  );
 
   const signOut = useCallback(() => {
+    void signOutFromBackend().catch(() => undefined);
     setSigned(false);
     setGuestView("landing");
     setView("communities");
@@ -339,16 +381,38 @@ export const ZoidPrototypeProvider: React.FC<{ children: React.ReactNode }> = ({
       return;
     }
 
-    setUser((prev) => ({
-      ...prev,
-      name: ob.name.trim(),
-      tag: "@" + ob.tag.trim().replace(/^@*/, "").replace(/\s+/g, ""),
-      email: ob.email.trim(),
-    }));
-    setSports(ob.sports.slice());
-    setOb(initialOb());
-    signIn();
-  }, [ob, signIn]);
+    void (async () => {
+      try {
+        const result = await signUpWithPassword({
+          name: ob.name.trim(),
+          tag: ob.tag.trim(),
+          email: ob.email.trim(),
+          password: ob.pw,
+        });
+        setSports(ob.sports.slice());
+        setOb(initialOb());
+        if (result.status === "confirmation-required") {
+          setAuthMode(false);
+          toast(`Check ${result.email} to confirm your account, then sign in.`);
+          return;
+        }
+        setUser((prev) => toUserState(result.user, prev));
+        setSigned(true);
+        setAuthMode(false);
+        setView("communities");
+        setLocation("/communities");
+        window.scrollTo(0, 0);
+      } catch (signUpErr) {
+        setOb((prev) => ({
+          ...prev,
+          err:
+            signUpErr instanceof AuthServiceError
+              ? signUpErr.message
+              : "Could not create your account. Please try again.",
+        }));
+      }
+    })();
+  }, [ob, setLocation, toast]);
 
   const openEdit = useCallback(() => {
     setEd({

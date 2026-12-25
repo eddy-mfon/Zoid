@@ -15,6 +15,9 @@ export const AuthModal: React.FC = () => {
     toggleSport,
   } = useZoid();
 
+  const [signInEmail, setSignInEmail] = React.useState("");
+  const [signInPassword, setSignInPassword] = React.useState("");
+
   if (!authMode) return null;
 
   const headings = [
@@ -48,9 +51,25 @@ export const AuthModal: React.FC = () => {
         {authMode === "in" ? (
           <>
             <h2>Sign in to Zoid</h2>
-            <input type="email" placeholder="Email" />
-            <input type="password" placeholder="Password" />
-            <button className="btn" onClick={signIn}>
+            <input
+              type="email"
+              placeholder="Email"
+              value={signInEmail}
+              onChange={(e) => setSignInEmail(e.target.value)}
+            />
+            <input
+              type="password"
+              placeholder="Password"
+              value={signInPassword}
+              onChange={(e) => setSignInPassword(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") void signIn(signInEmail, signInPassword);
+              }}
+            />
+            <button
+              className="btn"
+              onClick={() => void signIn(signInEmail, signInPassword)}
+            >
               Continue
             </button>
             <p onClick={() => auth("up")}>
