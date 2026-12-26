@@ -11,8 +11,14 @@ import {
 import { Hero } from "@/components/prototype/Hero";
 import { Icon } from "@/components/prototype/Icon";
 import { EmptyState } from "@/components/prototype/EmptyState";
-import { SkeletonGrid, SkeletonList } from "@/components/prototype/LoadingState";
 import { Spinner } from "@/components/prototype/LoadingState";
+import {
+  FeedSkeleton,
+  NoteDetailSkeleton,
+  ProfileSkeleton,
+  StoryDetailSkeleton,
+  StoryGridSkeleton,
+} from "@/components/loading/Loading";
 import {
   Acts,
   Av,
@@ -48,7 +54,7 @@ export const LandingTop: React.FC = () => {
 };
 
 export const LandingView: React.FC = () => {
-  const { notes, stories, archiveCat, setArchiveCat, communityCat, setCommunityCat, guestView, show, setShow, auth, loadingMore, pulseLoadingMore } = useZoid();
+  const { notes, stories, archiveCat, setArchiveCat, communityCat, setCommunityCat, guestView, show, setShow, auth, loadingMore, pulseLoadingMore, loadingContent } = useZoid();
 
   if (guestView === "archives") {
     return (
@@ -94,7 +100,9 @@ export const LandingView: React.FC = () => {
         <h2>Archives</h2>
         <span>{filteredStories.length} stories</span>
       </div>
-      {filteredStories.length > 0 ? (
+      {loadingContent ? (
+        <StoryGridSkeleton />
+      ) : filteredStories.length > 0 ? (
         <div className="grid" style={{ paddingBottom: "24px" }}>
           {filteredStories.map((s) => <StoryCard key={s.id} s={s} />)}
         </div>
@@ -112,7 +120,9 @@ export const LandingView: React.FC = () => {
         <h2>Community</h2>
         <span>{filteredNotes.length} posts</span>
       </div>
-      {filteredNotes.length > 0 ? (
+      {loadingContent ? (
+        <FeedSkeleton />
+      ) : filteredNotes.length > 0 ? (
         <div
           className="grid"
           style={show < filteredNotes.length ? { paddingBottom: "18px" } : undefined}
@@ -147,7 +157,7 @@ export const LandingView: React.FC = () => {
 };
 
 export const CommunitiesView: React.FC = () => {
-  const { sports, rank, notes, show, setShow, communityCat, setCommunityCat, loadingMore, pulseLoadingMore } = useZoid();
+  const { sports, rank, notes, show, setShow, communityCat, setCommunityCat, loadingMore, pulseLoadingMore, loadingContent } = useZoid();
   const filtered = notes.filter((p) => communityCat === "All" || p.sp === communityCat);
   const ranked = rank(filtered);
 
@@ -160,7 +170,9 @@ export const CommunitiesView: React.FC = () => {
       )}
       <Composer />
       <Pills kind="communities" />
-      {ranked.length === 0 ? (
+      {loadingContent ? (
+        <FeedSkeleton />
+      ) : ranked.length === 0 ? (
         <EmptyState
           icon="communities"
           title={communityCat === "All" ? "No posts yet" : `No ${communityCat} posts yet`}
@@ -190,7 +202,7 @@ export const CommunitiesView: React.FC = () => {
 };
 
 export const ArchivesView: React.FC = () => {
-  const { signed, rank, stories, archiveCat, setArchiveCat, go, auth } = useZoid();
+  const { signed, rank, stories, archiveCat, setArchiveCat, go, auth, loadingContent } = useZoid();
   const activeCat = archiveCat;
   const list = rank(stories.filter((s) => activeCat === "All" || s.cat === activeCat));
 
@@ -201,7 +213,9 @@ export const ArchivesView: React.FC = () => {
         Archives
       </div>
       <Pills />
-      {list.length > 0 ? (
+      {loadingContent ? (
+        <StoryGridSkeleton />
+      ) : list.length > 0 ? (
         <div className="grid">
           {list.map((s) => <StoryCard key={s.id} s={s} />)}
         </div>
@@ -234,8 +248,9 @@ export const ArchivesView: React.FC = () => {
 };
 
 export const StoryView: React.FC = () => {
-  const { signed, reg, idx, stories, authorName, go, rt, rd } = useZoid();
+  const { signed, reg, idx, stories, authorName, go, rt, rd, loadingContent } = useZoid();
   const s = reg[idx] as StoryItem | undefined;
+  if (loadingContent) return <StoryDetailSkeleton />;
   if (!s) return null;
 
   const otherStories = stories.filter(
@@ -578,10 +593,12 @@ const EditPanel: React.FC = () => {
 };
 
 export const ProfileView: React.FC = () => {
-  const { ptab, setPtab, notes, stories, user, openEdit, edit, ed, go } = useZoid();
+  const { ptab, setPtab, notes, stories, user, openEdit, edit, ed, go, loadingContent } = useZoid();
   const isNotes = ptab === "notes";
   const myNotes = notes.filter((x) => x.me);
   const myStories = stories.filter((x) => x.me);
+
+  if (loadingContent) return <ProfileSkeleton tab={ptab} />;
 
   return (
     <div className="main col">
@@ -779,8 +796,9 @@ export const AboutView: React.FC = () => {
 };
 
 export const NoteView: React.FC = () => {
-  const { signed, reg, idx, go, authorName, rt, rd } = useZoid();
+  const { signed, reg, idx, go, authorName, rt, rd, loadingContent } = useZoid();
   const p = reg[idx] as NoteItem | undefined;
+  if (loadingContent) return <NoteDetailSkeleton />;
   if (!p) return null;
 
   return (

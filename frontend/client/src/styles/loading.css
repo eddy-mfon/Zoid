@@ -1,0 +1,78 @@
+/* ZOID loading states. Uses the tokens in zoid-prototype.css, so light/dark just works. */
+.zl { display: grid; place-items: center; padding: 64px 0; }
+.zl-full { position: fixed; inset: 0; z-index: 30; padding: 0; background: var(--bg); }
+.zl-mark {
+  width: 52px; height: 54px;
+  -webkit-mask: url(/favicon.svg) center / contain no-repeat;
+  mask: url(/favicon.svg) center / contain no-repeat;
+  background: linear-gradient(var(--accent), var(--accent)) bottom / 100% 0 no-repeat, var(--line);
+  animation: zl-fill 1.4s cubic-bezier(.22, 1, .36, 1) infinite;
+}
+/* White variant: same fill-up animation, but fills with white instead of accent red. */
+.zl-mark-white {
+  background: linear-gradient(#fff, #fff) bottom / 100% 0 no-repeat, var(--line);
+}
+@keyframes zl-fill {
+  0% { background-size: 100% 0; opacity: 1; }
+  70%, 85% { background-size: 100% 100%; opacity: 1; }
+  100% { background-size: 100% 100%; opacity: .25; }
+}
+.zl-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Wait 150ms before showing, so fast responses don't flash a skeleton. */
+.sk-wrap { animation: sk-in .2s ease .15s both; }
+@keyframes sk-in { from { opacity: 0; } to { opacity: 1; } }
+.card.sk-card { cursor: default; }
+.card.sk-card:hover { border-color: var(--line); }
+.sk {
+  display: block; max-width: 100%; margin-top: 10px; border-radius: 6px;
+  background-color: color-mix(in srgb, var(--text) 8%, transparent);
+  background-image: linear-gradient(100deg, transparent 40%, color-mix(in srgb, var(--text) 9%, transparent) 50%, transparent 60%);
+  background-size: 100vw 100%;
+  background-attachment: fixed; /* one sweep across the page, not one per bar */
+  animation: sk-sweep 1.6s linear infinite;
+}
+.who .sk { margin-top: 0; }
+.sk-dot { width: 22px; height: 22px; border-radius: 50%; flex: none; }
+@keyframes sk-sweep { from { background-position: -100vw 0; } to { background-position: 100vw 0; } }
+
+/* Note card parts */
+.sk-body { min-height: 23px; padding-bottom: 1px; }
+.sk-embed { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 12px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; }
+.sk-embed > div { flex: 1; min-width: 0; }
+.sk-embed > div .sk:first-child { margin-top: 0; }
+.sk-thumb { width: 44px; height: 44px; flex: none; margin-top: 0; }
+.sk-photo { width: 100%; aspect-ratio: 415 / 180; margin-top: 12px; border-radius: 10px; }
+.sk-actions { display: flex; gap: 24px; margin-top: 16px; }
+.sk-actions span { display: flex; align-items: center; gap: 8px; height: 16px; }
+.sk-actions .sk { margin-top: 0; }
+.sk-icon { width: 15px; height: 15px; border-radius: 4px; }
+
+/* Story card + detail / note detail / profile sections.
+   Heights mirror the real UI: .cover 150px, .img 200px (note card) /
+   280px (note detail), .ban 150px, .pav 96px. */
+.sk-cover { width: 100%; height: 150px; margin-top: 0; margin-bottom: 12px; border-radius: 10px; }
+.sk-meta { display: flex; margin-top: 12px; }
+.sk-meta .sk { margin-top: 0; }
+.sk-photo { height: 200px; }
+.sk-note-photo { width: 100%; height: 280px; margin-top: 12px; border-radius: 10px; }
+.sk-back { width: 22px; height: 22px; margin-top: 0; flex: none; }
+.sk-author { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; }
+.sk-author .sk { margin-top: 0; }
+.sk-author-av { width: 40px; height: 40px; border-radius: 50%; flex: none; }
+.sk-body-copy { margin-bottom: 8px; }
+.sk-rin { flex: 1; min-width: 0; height: 42px; margin-top: 0; border-radius: 999px; }
+.sk-rin-btn { width: 72px; height: 42px; margin-top: 0; border-radius: 6px; flex: none; }
+.rp .sk-actions { margin-top: 10px; }
+.sk-ban { display: block; width: 100%; height: 150px; margin-top: 0; border-radius: 14px; }
+.sk-pav { display: block; width: 96px; height: 96px; margin: -48px 0 0 20px; border-radius: 50%; }
+.sk-pill-btn { width: 104px; height: 36px; margin-top: 0; border-radius: 6px; flex: none; }
+.sk-tab { flex: 1; display: flex; justify-content: center; padding: 12px; border-bottom: 2px solid transparent; }
+.sk-tab.on { border-bottom-color: var(--accent); }
+.sk-tab .sk { margin-top: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sk, .zl-mark { animation: none; }
+  .zl-mark { background: var(--accent); }
+  .zl-mark-white { background: #fff; }
+}
